@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Viata intreaga ca grila de saptamani: stadii de viata, saptamana curenta, momente marcate, hover cu data fiecarei saptamani.">
+<title>Universul Tau in Saptamani — viata intreaga, week by week</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #0a0d18; color: #e8ecff; }
+  header, main { max-width: 1080px; margin: 0 auto; padding: 18px; }
+  header { padding-bottom: 2px; }
+  h1 { margin: 2px 0 4px; font-size: 28px; } .sub { color: #9aa7d8; margin: 0 0 8px; line-height: 1.5; max-width: 900px; }
+  .panel { background: #11172a; border: 1px solid #26315e; border-radius: 16px; padding: 15px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #a5b4ea; }
+  input[type=date], input[type=text], input[type=number], select { padding: 10px 12px; border-radius: 10px; border: 1px solid #39498a; background: #0b1122; color: #fff; }
+  input[type=range] { width: 190px; }
+  button { padding: 11px 18px; border-radius: 999px; border: 1px solid #39498a; background: #1a2450; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #38bdf8; border-color: #38bdf8; color: #04222e; }
+  button.danger { background: #3d1a24; border-color: #7a2a3d; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cardstat { flex: 1; min-width: 150px; background: #0b1122; border: 1px solid #26315e; border-radius: 14px; padding: 12px; }
+  .cardstat b { font-size: 21px; display: block; margin-top: 2px; }
+  .cardstat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #7e8cc4; }
+  #lifeGrid { display: grid; grid-template-columns: repeat(52, minmax(0,1fr)); gap: 2px; }
+  .cell { aspect-ratio: 1; border-radius: 2px; background: #1b2447; cursor: pointer; }
+  .cell.s0 { background: #38bdf8; }
+  .cell.s1 { background: #818cf8; }
+  .cell.s2 { background: #e879f9; }
+  .cell.s3 { background: #fbbf24; }
+  .cell.cur { outline: 2px solid #fff; outline-offset: 0; box-shadow: 0 0 8px #fff; }
+  .cell.mile { outline: 2px dashed #4ade80; outline-offset: -1px; }
+  .cell:hover { outline: 2px solid #7dd3fc; }
+  #cellInfo { background: #0b1122; border: 1px solid #26315e; border-radius: 12px; padding: 11px 13px; margin-top: 12px; min-height: 46px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: #aeb9e3; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+  .stagebar { margin-bottom: 9px; }
+  .stagebar .lab { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
+  .stagebar .bar { height: 10px; background: #0b1122; border: 1px solid #26315e; border-radius: 999px; overflow: hidden; }
+  .stagebar .fill { height: 100%; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; gap: 8px; align-items: center; background: #0b1122; border: 1px solid #26315e; border-radius: 12px; padding: 9px 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .note { color: #fbbf24; font-size: 13px; } a.back { color: #9aa7d8; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Universul Tău în Săptămâni</h1>
+  <p class="sub">O grilă simplă, brutal de clară: fiecare pătrățel e o săptămână din viața ta, de la naștere până la speranța de viață aleasă. Plimbă cursorul (sau atinge) peste săptămâni — fiecare are o dată și o poveste.</p>
+</header>
+<main>
+  <div class="panel">
+    <div class="row">
+      <div><label for="birthInput">Data nasterii</label><input type="date" id="birthInput" value="1990-01-15"></div>
+      <div><label for="presetSel">Speranta de viata: preset</label>
+        <select id="presetSel">
+          <option value="75">Romania (~75 ani)</option>
+          <option value="73">Media globala (~73)</option>
+          <option value="85">Japonia (~85)</option>
+          <option value="custom" selected>Personalizat (slider)</option>
+        </select></div>
+      <div><label for="expInput">Ani: <span class="val" id="vExp" style="color:#7dd3fc;font-weight:800">85</span></label><input type="range" id="expInput" min="50" max="105" value="85"></div>
+      <button id="btnApply" class="primary">Recalculeaza universul</button>
+    </div>
+    <p class="note" id="overNote" hidden>Varsta ta depășește speranța aleasă — grila a fost extinsă automat până la vârsta curentă +1 an, ca să nu pierzi nicio săptămână trăită.</p>
+  </div>
+
+  <div class="panel cards">
+    <div class="cardstat"><span class="k">Viata traita (%)</span><b id="statPct">—</b></div>
+    <div class="cardstat"><span class="k">Saptamani traite</span><b id="statLived">—</b></div>
+    <div class="cardstat"><span class="k">Saptamani ramase</span><b id="statLeft">—</b></div>
+    <div class="cardstat"><span class="k">Zile traite pana azi</span><b id="statDays">—</b></div>
+    <div class="cardstat"><span class="k">Saptamana curenta</span><b id="statCur">—</b></div>
+  </div>
+
+  <div class="panel">
+    <div id="lifeGrid"></div>
+    <div id="cellInfo">Plimba cursorul peste o săptămână ca să-i vezi data…</div>
+    <div class="legend">
+      <span><span class="sw" style="background:#38bdf8"></span>Copilărie 0–12</span>
+      <span><span class="sw" style="background:#818cf8"></span>Adolescență 13–19</span>
+      <span><span class="sw" style="background:#e879f9"></span>Adult 20–64</span>
+      <span><span class="sw" style="background:#fbbf24"></span>Senior 65+</span>
+      <span><span class="sw" style="background:#1b2447"></span>Viitor</span>
+      <span><span class="sw" style="background:#fff"></span>Săptămâna aceasta (contur)</span>
+      <span><span class="sw" style="background:#4ade80"></span>Moment marcat</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <div><label for="mileAgeInput">Varsta (ani)</label><input type="number" id="mileAgeInput" min="0" max="104" placeholder="Ex: 18"></div>
+      <div style="flex:1"><label for="mileLabelInput">Moment important</label><input type="text" id="mileLabelInput" placeholder="Ex: Bacalaureat, prima vacanta solo..." style="width:100%"></div>
+      <button id="btnAddMile" class="primary">Marcheaza momentul</button>
+    </div>
+    <ul id="mileList" style="margin-top:12px"></ul>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">Cat ai trait din fiecare stadiu</h3>
+    <div id="stageList"></div>
+  </div>
+
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — setarile raman doar in sesiunea curenta. · Vizualizare statistică ilustrativă: speranța de viață e o medie, nu o dată fixă pentru cineva anume.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+var DAY_MS = 86400000;
+function isLeap(y){ return (y%4===0 && y%100!==0) || y%400===0; }
+function parseISODate(s){
+  if(!s) return null;
+  var p=s.split("-"); if(p.length!==3) return null;
+  var y=parseInt(p[0],10), m=parseInt(p[1],10)-1, d=parseInt(p[2],10);
+  if(!isFinite(y)||!isFinite(m)||!isFinite(d)) return null;
+  return {y:y, m:m, d:d, ms:Date.UTC(y,m,d)};
+}
+function addYearsUTC(birth, years){
+  var y=birth.y+years, m=birth.m, d=birth.d;
+  if(m===1 && d===29 && !isLeap(y)) d=28;
+  return Date.UTC(y,m,d);
+}
+function fmtDate(ms){
+  var d=new Date(ms);
+  var months=["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
+  return d.getUTCDate()+" "+months[d.getUTCMonth()]+" "+d.getUTCFullYear();
+}
+function load(){
+  try { var v=store.get("univers_v1"); if(v) return JSON.parse(v); } catch(e){}
+  return { birth:"1990-01-15", expectancy:85, milestones:[
+    {id:"m1", age:18, label:"Majora(t) — bacalaureat"},
+    {id:"m2", age:30, label:"Pragul de 30"}
+  ]};
+}
+var S = load();
+document.getElementById("birthInput").value=S.birth||"1990-01-15";
+document.getElementById("expInput").value=S.expectancy||85;
+document.getElementById("vExp").textContent=S.expectancy||85;
+function save(){ store.set("univers_v1", JSON.stringify(S)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function todayMs(){ var t=new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); }
+function compute(){
+  var birth=parseISODate(document.getElementById("birthInput").value);
+  var now=todayMs();
+  if(!birth || birth.ms>now) return null;
+  var ageYears=0, lastBday=birth.ms;
+  for (var y=1;y<=120;y++){
+    var b=addYearsUTC(birth,y);
+    if(b<=now){ ageYears=y; lastBday=b; } else break;
+  }
+  var weekNow=Math.min(51, Math.floor((now-lastBday)/DAY_MS/7));
+  var expected=Math.max(50, Math.min(110, parseInt(document.getElementById("expInput").value,10)||85));
+  var effYears=Math.max(expected, ageYears+1);
+  return { birth:birth, now:now, ageYears:ageYears, weekNow:weekNow, expected:expected, effYears:effYears, over: effYears>expected };
+}
+function stageCls(y){ return y<13?"s0":(y<20?"s1":(y<65?"s2":"s3")); }
+function render(){
+  var c=compute();
+  if(!c){ document.getElementById("cellInfo").textContent="Data nașterii lipsește sau este în viitor — corecteaz-o mai sus."; return; }
+  document.getElementById("overNote").hidden=!c.over;
+  var total=c.effYears*52;
+  var livedIdx=c.ageYears*52+c.weekNow;
+  var livedCount=Math.min(total, livedIdx+1);
+  var leftCount=Math.max(0, total-livedCount);
+  var daysLived=Math.floor((c.now-c.birth.ms)/DAY_MS);
+  document.getElementById("statPct").textContent=total?Math.min(100, Math.round(livedCount/total*100))+"%":"—";
+  document.getElementById("statLived").textContent=livedCount.toLocaleString("ro-RO");
+  document.getElementById("statLeft").textContent=leftCount.toLocaleString("ro-RO");
+  document.getElementById("statDays").textContent=daysLived.toLocaleString("ro-RO");
+  document.getElementById("statCur").textContent="Anul "+(c.ageYears+1)+" · săpt. "+(c.weekNow+1);
+  var mileByAge={};
+  S.milestones.forEach(function(m){ mileByAge[m.age]=m.label; });
+  var grid=document.getElementById("lifeGrid");
+  var frag=document.createDocumentFragment();
+  for (var y=0;y<c.effYears;y++){
+    var baseMs=addYearsUTC(c.birth,y);
+    for (var w=0;w<52;w++){
+      var cellMs=baseMs+w*7*DAY_MS;
+      var idx=y*52+w;
+      var cell=document.createElement("div");
+      cell.className="cell";
+      if (idx<=livedIdx) cell.className+=" "+stageCls(y);
+      if (idx===livedIdx) cell.className+=" cur";
+      if (mileByAge[y]!==undefined && w===0) cell.className+=" mile";
+      cell.setAttribute("data-y", y); cell.setAttribute("data-w", w); cell.setAttribute("data-ms", cellMs);
+      frag.appendChild(cell);
+    }
+  }
+  grid.innerHTML=""; grid.appendChild(frag);
+  var stages=[
+    {name:"Copilărie (0–12 ani)", from:0, to:12, col:"#38bdf8"},
+    {name:"Adolescență (13–19 ani)", from:13, to:19, col:"#818cf8"},
+    {name:"Adult (20–64 ani)", from:20, to:64, col:"#e879f9"},
+    {name:"Senior (65+ ani)", from:65, to:c.effYears-1, col:"#fbbf24"}
+  ];
+  var sl=document.getElementById("stageList"); sl.innerHTML="";
+  stages.forEach(function(st){
+    var totalW=Math.max(0,(st.to-st.from+1))*52;
+    if(totalW<=0) return;
+    var livedW=0;
+    for (var yy=st.from; yy<=Math.min(st.to,c.effYears-1); yy++){
+      for (var ww=0;ww<52;ww++){ if(yy*52+ww<=livedIdx) livedW++; }
+    }
+    var pct=totalW?Math.round(livedW/totalW*100):0;
+    var row=document.createElement("div"); row.className="stagebar";
+    row.innerHTML='<div class="lab"><span class="nm"></span><span></span></div><div class="bar"><div class="fill" style="width:0%;background:'+st.col+'"></div></div>';
+    row.querySelector(".nm").textContent=st.name;
+    row.querySelectorAll("span")[1].textContent=livedW.toLocaleString("ro-RO")+" / "+totalW.toLocaleString("ro-RO")+" săptămâni ("+pct+"%)";
+    row.querySelector(".fill").style.width=pct+"%";
+    sl.appendChild(row);
+  });
+  renderMilestones();
+}
+function renderMilestones(){
+  var ul=document.getElementById("mileList"); ul.innerHTML="";
+  S.milestones.slice().sort(function(a,b){return a.age-b.age;}).forEach(function(m){
+    var li=document.createElement("li");
+    var left=document.createElement("span");
+    left.textContent="La "+m.age+" ani — "+m.label;
+    var del=document.createElement("button"); del.textContent="Sterge"; del.className="danger"; del.style.padding="6px 12px";
+    del.onclick=function(){ S.milestones=S.milestones.filter(function(x){return x.id!==m.id;}); save(); render(); };
+    li.appendChild(left); li.appendChild(del); ul.appendChild(li);
+  });
+  if(!S.milestones.length) ul.innerHTML="<li>Niciun moment marcat. Adaugă primul mai sus.</li>";
+}
+document.getElementById("lifeGrid").addEventListener("pointerover", function(e){
+  var t=e.target;
+  if(!t.getAttribute || !t.getAttribute("data-y")) return;
+  var y=parseInt(t.getAttribute("data-y"),10), w=parseInt(t.getAttribute("data-w"),10), ms=parseInt(t.getAttribute("data-ms"),10);
+  var c=compute(); if(!c) return;
+  var idx=y*52+w, livedIdx=c.ageYears*52+c.weekNow;
+  var status = idx<livedIdx ? "trăită" : (idx===livedIdx ? "SĂPTĂMÂNA ACEASTA" : "încă nu trăită");
+  var mile="";
+  S.milestones.forEach(function(m){ if(m.age===y && w===0) mile=" · "+m.label; });
+  document.getElementById("cellInfo").textContent="Vârsta "+y+" ani, săptămâna "+(w+1)+" · începe la "+fmtDate(ms)+" · "+status+mile+".";
+});
+document.getElementById("expInput").addEventListener("input", function(){
+  document.getElementById("vExp").textContent=this.value;
+  document.getElementById("presetSel").value="custom";
+});
+document.getElementById("presetSel").addEventListener("change", function(){
+  if(this.value!=="custom"){
+    document.getElementById("expInput").value=this.value;
+    document.getElementById("vExp").textContent=this.value;
+  }
+});
+document.getElementById("btnApply").onclick=function(){
+  var birth=document.getElementById("birthInput").value;
+  var b=parseISODate(birth);
+  if(!b || b.ms>todayMs()){ alert("Data nașterii trebuie să fie în trecut."); return; }
+  S.birth=birth;
+  S.expectancy=Math.max(50, Math.min(110, parseInt(document.getElementById("expInput").value,10)||85));
+  save(); render();
+};
+document.getElementById("btnAddMile").onclick=function(){
+  var age=parseInt(document.getElementById("mileAgeInput").value,10);
+  var label=document.getElementById("mileLabelInput").value.trim();
+  if(!isFinite(age)||age<0||age>104||!label){ alert("Scrie o vârstă (0–104) și un moment."); return; }
+  S.milestones.push({id:"m"+Math.random().toString(36).slice(2,8), age:age, label:label});
+  document.getElementById("mileAgeInput").value=""; document.getElementById("mileLabelInput").value="";
+  save(); render();
+};
+render(); save();
+</script>
+</body>
+</html>

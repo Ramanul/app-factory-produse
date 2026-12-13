@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Tracker de apa zilnic cu obiectiv personalizabil si istoric pe 7 zile.">
+<title>Hidratare Zilnica — tracker de apa</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #0b1e33; color: #e8f4ff; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #9cc4e8; margin-top: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; align-items: center; }
+  button { padding: 12px 18px; border-radius: 999px; border: 1px solid #2a5a8a; background: #12395e; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #38bdf8; border-color: #38bdf8; color: #04283d; }
+  input[type=number] { width: 130px; padding: 10px 12px; border-radius: 10px; border: 1px solid #2a5a8a; background: #0f2a47; color: #fff; }
+  .barwrap { height: 26px; background: #12395e; border: 1px solid #2a5a8a; border-radius: 999px; overflow: hidden; margin: 14px 0; }
+  #barEl { height: 100%; width: 0%; background: linear-gradient(90deg,#38bdf8,#22d3ee); transition: width .3s; }
+  .big { font-size: 30px; font-weight: 800; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; justify-content: space-between; background: #102a47; border: 1px solid #23486e; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+  .note { color: #fbbf24; font-size: 13px; } a.back { color: #9cc4e8; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Hidratare Zilnica</h1>
+  <p class="sub">Bea apa pe parcursul zilei si bifeaza aici. Obiectivul implicit: 2000 ml.</p>
+  <div class="big"><span id="todayEl">0</span> ml <span style="color:#9cc4e8;font-size:18px" id="pctEl">— 0%</span></div>
+  <div class="barwrap"><div id="barEl"></div></div>
+  <div class="row">
+    <button id="btnAddGlass" class="primary">+ un pahar (250 ml)</button>
+    <button id="btnAdd250">+ 100 ml</button>
+    <button id="btnUndo">Anuleaza ultimul</button>
+  </div>
+  <div class="row">
+    <label>Obiectiv zilnic (ml): <input type="number" id="goalInput" value="2000" step="100" min="0" aria-label="goal Input"></label>
+    <button id="btnSaveGoal">Salveaza obiectivul</button>
+  </div>
+  <h3>Ultimele 7 zile</h3>
+  <ul id="historyEl"></ul>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function todayKey(d){ d = d || new Date(); return d.toISOString().slice(0,10); }
+function loadDays(){ try { var v=store.get("apa_days"); return v?JSON.parse(v):{}; } catch(e){ return {}; } }
+var days = loadDays();
+var goal = parseInt(store.get("apa_goal") || "2000", 10);
+document.getElementById("goalInput").value = goal;
+function save(){ store.set("apa_days", JSON.stringify(days)); store.set("apa_goal", String(goal)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function render(){
+  var ml = days[todayKey()] || 0;
+  var pct = goal>0 ? Math.min(100, Math.round(ml/goal*100)) : 0;
+  document.getElementById("todayEl").textContent = ml;
+  document.getElementById("pctEl").textContent = "— " + pct + "% din " + goal + " ml";
+  document.getElementById("barEl").style.width = pct + "%";
+  var ul = document.getElementById("historyEl"); ul.innerHTML = "";
+  for (var i=6;i>=0;i--){
+    var d = new Date(); d.setDate(d.getDate()-i);
+    var k = todayKey(d), v = days[k] || 0;
+    var li = document.createElement("li");
+    var s1 = document.createElement("span"); s1.textContent = d.toLocaleDateString("ro-RO", {weekday:"short", day:"numeric", month:"short"});
+    var s2 = document.createElement("span"); s2.textContent = v + " ml" + (v>=goal && goal>0 ? " ✓ obiectiv atins" : "");
+    li.appendChild(s1); li.appendChild(s2); ul.appendChild(li);
+  }
+}
+function add(ml){ var k=todayKey(); days[k]=(days[k]||0)+ml; save(); render(); }
+document.getElementById("btnAddGlass").onclick = function(){ add(250); };
+document.getElementById("btnAdd250").onclick = function(){ add(100); };
+document.getElementById("btnUndo").onclick = function(){
+  var k=todayKey(); days[k]=Math.max(0,(days[k]||0)-250); save(); render();
+};
+document.getElementById("btnSaveGoal").onclick = function(){
+  var v = parseInt(document.getElementById("goalInput").value, 10);
+  if (v && v>0){ goal=v; save(); render(); }
+};
+render(); save();
+</script>
+</body>
+</html>

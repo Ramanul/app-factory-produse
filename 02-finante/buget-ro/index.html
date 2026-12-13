@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Buget personal in RON: venituri, cheltuieli pe categorii, sold, grafic si export CSV.">
+<title>Buget RO — buget personal in RON</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #101c17; color: #ecfdf3; }
+  main { max-width: 780px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; }
+  .sub { color: #9fc3b2; margin-top: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #2c4a3a; background: #15251d; color: #fff; }
+  input[type=text] { flex: 2; min-width: 160px; } input[type=number] { flex: 1; min-width: 110px; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #2c4a3a; background: #1d3a2c; color: #fff; cursor: pointer; font-weight: 600; }
+  button.primary { background: #22c55e; border-color: #22c55e; color: #06210f; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+  .card { flex: 1; min-width: 150px; background: #16281f; border: 1px solid #274434; border-radius: 16px; padding: 14px; }
+  .card b { font-size: 22px; display: block; }
+  .in { color: #4ade80; } .out { color: #fb7185; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; gap: 8px; background: #16281f; border: 1px solid #274434; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+  canvas { width: 100%; background: #16281f; border: 1px solid #274434; border-radius: 16px; }
+  .note { color: #fbbf24; font-size: 13px; } a.back { color: #9fc3b2; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Buget RO</h1>
+  <p class="sub">Venituri si cheltuieli in RON, pe categorii, cu sold si grafic. Datele raman in browserul tau.</p>
+  <div class="row">
+    <input type="text" id="descInput" placeholder="Descriere (ex: Salariu, Cumparaturi)" aria-label="Descriere">
+    <input type="number" id="amountInput" placeholder="Suma RON" min="0" step="0.01" aria-label="Suma RON">
+    <select id="typeSelect" aria-label="type Select"><option value="in">Venit</option><option value="out">Cheltuiala</option></select>
+    <select id="catSelect" aria-label="cat Select">
+      <option>Altele</option><option>Salariu</option><option>Mancare</option><option>Transport</option>
+      <option>Locuinta</option><option>Sanatate</option><option>Divertisment</option>
+    </select>
+    <button id="btnAdd" class="primary">Adauga</button>
+  </div>
+  <div class="cards">
+    <div class="card"><span class="in">Venituri</span><b id="totalIn">0,00 RON</b></div>
+    <div class="card"><span class="out">Cheltuieli</span><b id="totalOut">0,00 RON</b></div>
+    <div class="card">Sold<b id="balanceEl">0,00 RON</b></div>
+  </div>
+  <canvas id="chart" width="700" height="220"></canvas>
+  <h3>Tranzactii</h3>
+  <ul id="listEl"></ul>
+  <div class="row">
+    <button id="btnCsv">Export CSV</button>
+    <button id="btnClear">Sterge tot</button>
+  </div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function load(){ try { var v=store.get("buget_items"); return v?JSON.parse(v):[]; } catch(e){ return []; } }
+var items = load();
+function fmt(n){ return n.toFixed(2).replace(".", ",") + " RON"; }
+function totals(){
+  var tin=0, tout=0;
+  items.forEach(function(it){ if(it.type==="in") tin+=it.amount; else tout+=it.amount; });
+  return {tin:tin, tout:tout};
+}
+function drawChart(){
+  var c = document.getElementById("chart"), ctx = c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  var byCat = {};
+  items.forEach(function(it){ if(it.type==="out") byCat[it.cat]=(byCat[it.cat]||0)+it.amount; });
+  var keys = Object.keys(byCat);
+  if(!keys.length){ ctx.fillStyle="#9fc3b2"; ctx.font="16px sans-serif"; ctx.fillText("Adauga cheltuieli ca sa vezi graficul pe categorii.", 16, 40); return; }
+  var max = Math.max.apply(null, keys.map(function(k){return byCat[k];}));
+  var bw = Math.min(90, (c.width-40)/keys.length - 12);
+  keys.forEach(function(k, i){
+    var h = Math.max(4, (byCat[k]/max)*(c.height-70));
+    var x = 20 + i*((c.width-40)/keys.length);
+    ctx.fillStyle = "#22c55e"; ctx.fillRect(x, c.height-40-h, bw, h);
+    ctx.fillStyle = "#ecfdf3"; ctx.font = "12px sans-serif";
+    ctx.fillText(k, x, c.height-18);
+    ctx.fillText(byCat[k].toFixed(0), x, c.height-48-h);
+  });
+}
+function render(){
+  var t = totals();
+  document.getElementById("totalIn").textContent = fmt(t.tin);
+  document.getElementById("totalOut").textContent = fmt(t.tout);
+  document.getElementById("balanceEl").textContent = fmt(t.tin - t.tout);
+  var ul = document.getElementById("listEl"); ul.innerHTML = "";
+  items.slice().reverse().forEach(function(it){
+    var idx = items.indexOf(it);
+    var li = document.createElement("li");
+    var left = document.createElement("span");
+    left.textContent = it.desc + " · " + it.cat + " · " + it.date;
+    var right = document.createElement("span");
+    right.className = it.type==="in" ? "in" : "out";
+    right.textContent = (it.type==="in"?"+":"-") + fmt(it.amount);
+    var del = document.createElement("button"); del.textContent = "✕";
+    del.onclick = function(){ items.splice(idx,1); save(); render(); };
+    li.appendChild(left); li.appendChild(right); li.appendChild(del); ul.appendChild(li);
+  });
+  drawChart();
+}
+function save(){ store.set("buget_items", JSON.stringify(items)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+document.getElementById("btnAdd").onclick = function(){
+  var desc = document.getElementById("descInput").value.trim() || "Fara descriere";
+  var amt = parseFloat(document.getElementById("amountInput").value);
+  if(!amt || amt<=0){ alert("Introdu o suma valida."); return; }
+  items.push({desc:desc, amount:amt, type:document.getElementById("typeSelect").value,
+    cat:document.getElementById("catSelect").value, date:new Date().toLocaleDateString("ro-RO")});
+  document.getElementById("descInput").value=""; document.getElementById("amountInput").value="";
+  save(); render();
+};
+document.getElementById("btnClear").onclick = function(){ if(confirm("Stergi toate tranzactiile?")){ items=[]; save(); render(); } };
+document.getElementById("btnCsv").onclick = function(){
+  var rows = [["Data","Descriere","Tip","Categorie","Suma RON"]];
+  items.forEach(function(it){ rows.push([it.date, it.desc, it.type, it.cat, String(it.amount).replace(".",",")]); });
+  var csv = rows.map(function(r){ return r.map(function(x){ return '"' + String(x).replace(/"/g,'""') + '"'; }).join(";"); }).join("\n");
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff"+csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "buget-ro.csv"; a.click();
+};
+render(); save();
+</script>
+</body>
+</html>

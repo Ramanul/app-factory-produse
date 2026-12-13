@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Contacte CRUD cu timeline de interactiuni, mementouri de follow-up recalculate, cautare/filtre/sortari, backup JSON.">
+<title>CRM Personal — contacte, interactiuni, follow-up</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #101623; color: #e8eefc; }
+  header, main { max-width: 1220px; margin: 0 auto; padding: 18px; }
+  header { padding-bottom: 2px; }
+  h1 { margin: 2px 0 4px; font-size: 27px; } .sub { color: #9db1dd; margin: 0 0 8px; }
+  .panel { background: #171f36; border: 1px solid #2b3a63; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #a9bce8; }
+  input, select, textarea { padding: 10px 12px; border-radius: 10px; border: 1px solid #36497c; background: #10172b; color: #fff; font-family: inherit; }
+  textarea { width: 100%; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #36497c; background: #22315c; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #38bdf8; border-color: #38bdf8; color: #04283d; }
+  button.danger { background: #3d1a24; border-color: #7a2a3d; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cardstat { flex: 1; min-width: 150px; background: #10172b; border: 1px solid #2b3a63; border-radius: 14px; padding: 12px; }
+  .cardstat b { font-size: 22px; display: block; }
+  .twocol { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 920px) { .twocol { grid-template-columns: 1fr; } }
+  .contact-card { background: #10172b; border: 1px solid #2b3a63; border-radius: 14px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+  .contact-card.selected { border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8 inset; }
+  .contact-card .nm { font-weight: 800; font-size: 16px; }
+  .contact-card .mt { color: #93a5cf; font-size: 13px; margin-top: 2px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 800; background: #22315c; color: #c7d7fb; }
+  .badge.fav { background: #713f12; color: #fde68a; }
+  .badge.due { background: #7f1d1d; color: #fff; }
+  .badge.tag { background: #123a2e; color: #6ee7b7; }
+  .reminder { display: flex; justify-content: space-between; gap: 8px; background: #10172b; border: 1px solid #2b3a63; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; flex-wrap: wrap; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li.int { background: #10172b; border: 1px solid #2b3a63; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .note { color: #fbbf24; font-size: 13px; } a.back { color: #9db1dd; }
+  .meta { color: #93a5cf; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>CRM Personal</h1>
+  <p class="sub">Contacte cu interacțiuni pe timeline și mementouri de follow-up. Apasă pe un contact pentru detalii și istoric.</p>
+</header>
+<main>
+  <div class="panel cards">
+    <div class="cardstat">Contacte totale<b id="statTotal">0</b></div>
+    <div class="cardstat">Favorite<b id="statFav">0</b></div>
+    <div class="cardstat">Follow-up scadent/restant<b id="statDue">0</b></div>
+    <div class="cardstat">Contactati saptamana asta<b id="statWeek">0</b></div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px" id="formTitle">Contact nou</h3>
+    <div class="row">
+      <div><label for="nameInput">Nume *</label><input type="text" id="nameInput" placeholder="Ex: Ana Popescu"></div>
+      <div><label for="companyInput">Companie</label><input type="text" id="companyInput" placeholder="Ex: Firma X"></div>
+      <div><label for="emailInput">Email</label><input type="text" id="emailInput" placeholder="ana@exemplu.ro"></div>
+      <div><label for="phoneInput">Telefon</label><input type="text" id="phoneInput" placeholder="07xx xxx xxx"></div>
+      <div><label for="freqInput">Follow-up la (zile)</label><input type="number" id="freqInput" value="14" min="1" max="365"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div style="flex:1"><label for="tagsInput">Etichete (separate prin virgula)</label><input type="text" id="tagsInput" placeholder="client, prieten, furnizor" style="width:100%"></div>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="favInput" aria-label="fav Input"> Favorit ★</label>
+    </div>
+    <div style="margin-top:8px"><label for="notesInput">Note</label><textarea id="notesInput" rows="2" placeholder="Context: cum v-ati cunoscut, proiecte comune..."></textarea></div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnAddContact" class="primary">Adauga contact</button>
+      <button id="btnCancelEdit" hidden>Anuleaza editarea</button>
+    </div>
+  </div>
+
+  <div class="twocol">
+    <div>
+      <div class="panel">
+        <div class="row">
+          <div style="flex:1"><label for="searchInput">Cauta</label><input type="search" id="searchInput" placeholder="Nume, companie, email, eticheta..." style="width:100%"></div>
+          <div><label for="tagFilter">Eticheta</label><select id="tagFilter"></select></div>
+          <div><label for="statusFilter">Status</label>
+            <select id="statusFilter"><option value="toate">Toate</option><option value="fav">Favorite</option><option value="due">Follow-up scadent</option></select></div>
+          <div><label for="sortSel">Sortare</label>
+            <select id="sortSel"><option value="next">Dupa urmatorul follow-up</option><option value="name">Dupa nume</option><option value="recent">Contactati recent</option></select></div>
+        </div>
+        <div id="contactList" style="margin-top:12px"></div>
+      </div>
+      <div class="panel">
+        <h3 style="margin-top:2px">Export / backup</h3>
+        <div class="row">
+          <button id="btnExport">Export JSON</button>
+          <label>Import JSON <input type="file" id="importFile" accept=".json" aria-label="import File"></label>
+          <button id="btnDemo" class="danger">Reseteaza demo</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h3 style="margin-top:2px">Mementouri follow-up (cele mai urgente)</h3>
+        <div id="reminderList"></div>
+      </div>
+      <div class="panel" id="detailPanel">
+        <h3 style="margin-top:2px">Detalii contact</h3>
+        <p id="detailEmpty">Selecteaza un contact din lista ca sa vezi detaliile si timeline-ul.</p>
+        <div id="detailBody" hidden>
+          <div class="nm" id="dName" style="font-size:20px;font-weight:800"></div>
+          <p class="meta" id="dMeta"></p>
+          <p id="dNotes" class="meta"></p>
+          <div class="row" style="margin:10px 0">
+            <button id="btnEditContact">Editeaza contactul</button>
+            <button id="btnDeleteContact" class="danger">Sterge contactul</button>
+          </div>
+          <h4>Adauga interacțiune</h4>
+          <div class="row">
+            <select id="intTypeSel" aria-label="int Type Sel"><option>Apel</option><option>Email</option><option>Meeting</option><option>Mesaj</option><option>Nota</option></select>
+            <input type="date" id="intDateInput" aria-label="int Date Input">
+            <input type="text" id="intTextInput" placeholder="Ce ati discutat?" style="flex:1" aria-label="Ce ati discutat?">
+            <button id="btnAddInt" class="primary">Adauga</button>
+          </div>
+          <h4>Timeline</h4>
+          <ul id="intList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function iso(d){ return d.toISOString().slice(0,10); }
+function dOff(n){ var d=new Date(); d.setDate(d.getDate()+n); return iso(d); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function plusDays(dateStr, n){ var d=new Date(dateStr+"T12:00:00"); d.setDate(d.getDate()+n); return iso(d); }
+function seed(){
+  var c1=uid(),c2=uid(),c3=uid(),c4=uid(),c5=uid(),c6=uid();
+  var contacts=[
+    {id:c1,name:"Ana Popescu",company:"Studio Verde",email:"ana@studioverde.ro",phone:"0722 111 222",tags:["client","partner"],fav:true,freqDays:14,lastContact:dOff(-16),nextFollow:dOff(-2),notes:"Focus pe rebranding. Asteapta propunerea de buget."},
+    {id:c2,name:"Mihai Ionescu",company:"Freelance",email:"mihai@exemplu.ro",phone:"0733 222 333",tags:["prieten"],fav:false,freqDays:30,lastContact:dOff(-4),nextFollow:dOff(26),notes:"Colaborator vechi, tine legatura lunar."},
+    {id:c3,name:"Elena Dumitru",company:"Clinica Sana",email:"elena@sana.ro",phone:"0744 333 444",tags:["client"],fav:true,freqDays:7,lastContact:dOff(-7),nextFollow:dOff(0),notes:"Revizuire trimestriala programata."},
+    {id:c4,name:"Radu Stan",company:"Logistica Sud",email:"radu@logisticsud.ro",phone:"0755 444 555",tags:["furnizor"],fav:false,freqDays:21,lastContact:dOff(-1),nextFollow:dOff(20),notes:"Contract pentru Q3, semnat."},
+    {id:c5,name:"Ioana Marin",company:"",email:"ioana.marin@gmail.com",phone:"0766 555 666",tags:["prieten","vecin"],fav:false,freqDays:45,lastContact:dOff(-40),nextFollow:dOff(5),notes:"Vecina din bloc, ajutor reciproc mutari."},
+    {id:c6,name:"Vasile Georgescu",company:"Atelier VG",email:"vg@ateliervg.ro",phone:"0777 666 777",tags:["furnizor"],fav:false,freqDays:10,lastContact:dOff(-12),nextFollow:dOff(-2),notes:"Comanda piese intarziata, de sunat."}
+  ];
+  var interactions=[
+    {id:uid(),cid:c1,date:dOff(-16),type:"Apel",text:"Am discutat directia vizuala pentru rebranding."},
+    {id:uid(),cid:c1,date:dOff(-9),type:"Email",text:"I-am trimis draftul de propunere."},
+    {id:uid(),cid:c3,date:dOff(-7),type:"Meeting",text:"Am stabilit planul pentru luna viitoare."},
+    {id:uid(),cid:c4,date:dOff(-1),type:"Email",text:"Contract semnat si trimis inapoi."},
+    {id:uid(),cid:c6,date:dOff(-12),type:"Apel",text:"A confirmat ca piesele ajung vineri."}
+  ];
+  return {contacts:contacts, interactions:interactions};
+}
+function load(){ try { var v=store.get("crm_v1"); return v?JSON.parse(v):seed(); } catch(e){ return seed(); } }
+var S = load();
+if(!S.contacts) S = seed();
+var selectedId=null, editingId=null;
+function save(){ store.set("crm_v1", JSON.stringify(S)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function byId(id){ return S.contacts.filter(function(c){return c.id===id;})[0]||null; }
+function esc(t){ var d=document.createElement("div"); d.textContent=t||""; return d.innerHTML; }
+function isDue(c){ return c.nextFollow && c.nextFollow<=iso(new Date()); }
+function allTags(){ var m={}; S.contacts.forEach(function(c){ (c.tags||[]).forEach(function(t){m[t]=true;}); }); return Object.keys(m).sort(); }
+function visible(){
+  var q=(document.getElementById("searchInput").value||"").toLowerCase();
+  var tag=document.getElementById("tagFilter").value||"toate";
+  var st=document.getElementById("statusFilter").value;
+  var sort=document.getElementById("sortSel").value;
+  var list=S.contacts.filter(function(c){
+    if(tag!=="toate" && (c.tags||[]).indexOf(tag)===-1) return false;
+    if(st==="fav" && !c.fav) return false;
+    if(st==="due" && !isDue(c)) return false;
+    if(q){
+      var hay=(c.name+" "+c.company+" "+c.email+" "+(c.tags||[]).join(" ")).toLowerCase();
+      if(hay.indexOf(q)===-1) return false;
+    }
+    return true;
+  });
+  list.sort(function(a,b){
+    if(sort==="name") return a.name<b.name?-1:1;
+    if(sort==="recent") return (b.lastContact||"")<(a.lastContact||"")?-1:1;
+    var an=a.nextFollow||"9999", bn=b.nextFollow||"9999";
+    return an<bn?-1:1;
+  });
+  return list;
+}
+function badges(c){
+  var h="";
+  if(c.fav) h+='<span class="badge fav">★ Favorit</span>';
+  if(isDue(c)) h+='<span class="badge due">Follow-up: '+esc(c.nextFollow)+'</span>';
+  (c.tags||[]).forEach(function(t){ h+='<span class="badge tag">'+esc(t)+'</span>'; });
+  return h;
+}
+function renderList(){
+  var box=document.getElementById("contactList"); box.innerHTML="";
+  var list=visible();
+  list.forEach(function(c){
+    var d=document.createElement("div");
+    d.className="contact-card"+(c.id===selectedId?" selected":"");
+    d.setAttribute("data-id", c.id);
+    d.innerHTML='<div class="nm"></div><div class="mt"></div><div class="badges">'+badges(c)+'</div>';
+    d.querySelector(".nm").textContent=c.name+(c.company?" · "+c.company:"");
+    d.querySelector(".mt").textContent=(c.email||"")+" · ultimul contact: "+(c.lastContact||"niciodata")+" · urmator: "+(c.nextFollow||"—");
+    d.onclick=function(){ selectedId=c.id; render(); };
+    box.appendChild(d);
+  });
+  if(!list.length) box.innerHTML="<p class='meta'>Niciun contact pentru filtrele curente.</p>";
+}
+function renderReminders(){
+  var box=document.getElementById("reminderList"); box.innerHTML="";
+  var due=S.contacts.filter(isDue).sort(function(a,b){return a.nextFollow<b.nextFollow?-1:1;});
+  due.forEach(function(c){
+    var d=document.createElement("div"); d.className="reminder";
+    d.innerHTML="<span><b></b> <span class='meta'></span></span><span class='badge due'></span>";
+    d.querySelector("b").textContent=c.name;
+    d.querySelector(".meta").textContent=c.company||"";
+    d.querySelector(".badge").textContent=c.nextFollow;
+    d.onclick=function(){ selectedId=c.id; render(); };
+    box.appendChild(d);
+  });
+  if(!due.length) box.innerHTML="<p class='meta'>Niciun follow-up scadent.</p>";
+}
+function renderDetail(){
+  var empty=document.getElementById("detailEmpty"), body=document.getElementById("detailBody");
+  var c=byId(selectedId);
+  if(!c){ empty.hidden=false; body.hidden=true; return; }
+  empty.hidden=true; body.hidden=false;
+  document.getElementById("dName").textContent=c.name+(c.fav?" ★":"");
+  document.getElementById("dMeta").textContent=[c.company,c.email,c.phone].filter(Boolean).join(" · ")+
+    " | Ultimul contact: "+(c.lastContact||"—")+" | Urmatorul follow-up: "+(c.nextFollow||"—")+" (la "+c.freqDays+" zile)";
+  document.getElementById("dNotes").textContent=c.notes||"";
+  var ints=S.interactions.filter(function(i){return i.cid===c.id;}).sort(function(a,b){return a.date<b.date?1:-1;});
+  var ul=document.getElementById("intList"); ul.innerHTML="";
+  ints.forEach(function(it){
+    var li=document.createElement("li"); li.className="int";
+    li.innerHTML="<b></b> <span class='meta'></span><div></div>";
+    li.querySelector("b").textContent=it.type+" · "+it.date;
+    li.querySelector("div").textContent=it.text;
+    ul.appendChild(li);
+  });
+  if(!ints.length) ul.innerHTML="<li class='int'>Nicio interacțiune înregistrată încă.</li>";
+}
+function renderStats(){
+  document.getElementById("statTotal").textContent=S.contacts.length;
+  document.getElementById("statFav").textContent=S.contacts.filter(function(c){return c.fav;}).length;
+  document.getElementById("statDue").textContent=S.contacts.filter(isDue).length;
+  var weekAgo=dOff(-7);
+  document.getElementById("statWeek").textContent=S.interactions.filter(function(i){return i.date>=weekAgo;}).length;
+}
+function renderTags(){
+  var sel=document.getElementById("tagFilter");
+  var prev=sel.value||"toate";
+  sel.innerHTML='<option value="toate">Toate etichetele</option>';
+  allTags().forEach(function(t){ sel.innerHTML+='<option value="'+t+'">'+t+'</option>'; });
+  sel.value = allTags().indexOf(prev)===-1 ? "toate" : prev;
+}
+function render(){ renderTags(); renderStats(); renderList(); renderReminders(); renderDetail(); }
+function resetForm(){
+  editingId=null;
+  ["nameInput","companyInput","emailInput","phoneInput","tagsInput","notesInput"].forEach(function(id){ document.getElementById(id).value=""; });
+  document.getElementById("freqInput").value=14;
+  document.getElementById("favInput").checked=false;
+  document.getElementById("formTitle").textContent="Contact nou";
+  document.getElementById("btnAddContact").textContent="Adauga contact";
+  document.getElementById("btnCancelEdit").hidden=true;
+}
+document.getElementById("btnAddContact").onclick=function(){
+  var name=document.getElementById("nameInput").value.trim();
+  if(!name){ alert("Numele contactului este obligatoriu."); return; }
+  var freq=parseInt(document.getElementById("freqInput").value,10)||14;
+  var base = editingId ? (byId(editingId)||{}) : {};
+  var rec = {
+    id: editingId || uid(),
+    name:name,
+    company:document.getElementById("companyInput").value.trim(),
+    email:document.getElementById("emailInput").value.trim(),
+    phone:document.getElementById("phoneInput").value.trim(),
+    tags:document.getElementById("tagsInput").value.split(",").map(function(t){return t.trim();}).filter(Boolean),
+    fav:document.getElementById("favInput").checked,
+    freqDays:freq,
+    notes:document.getElementById("notesInput").value.trim(),
+    lastContact: base.lastContact||"",
+    nextFollow: base.nextFollow||plusDays(iso(new Date()), freq)
+  };
+  if(editingId){
+    S.contacts=S.contacts.map(function(c){ return c.id===editingId?rec:c; });
+  } else {
+    S.contacts.push(rec); selectedId=rec.id;
+  }
+  save(); resetForm(); render();
+};
+document.getElementById("btnCancelEdit").onclick=resetForm;
+document.getElementById("btnEditContact").onclick=function(){
+  var c=byId(selectedId); if(!c) return;
+  editingId=c.id;
+  document.getElementById("nameInput").value=c.name;
+  document.getElementById("companyInput").value=c.company||"";
+  document.getElementById("emailInput").value=c.email||"";
+  document.getElementById("phoneInput").value=c.phone||"";
+  document.getElementById("freqInput").value=c.freqDays||14;
+  document.getElementById("tagsInput").value=(c.tags||[]).join(", ");
+  document.getElementById("favInput").checked=!!c.fav;
+  document.getElementById("notesInput").value=c.notes||"";
+  document.getElementById("formTitle").textContent="Editeaza: "+c.name;
+  document.getElementById("btnAddContact").textContent="Salveaza modificarile";
+  document.getElementById("btnCancelEdit").hidden=false;
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+document.getElementById("btnDeleteContact").onclick=function(){
+  var c=byId(selectedId); if(!c) return;
+  if(!confirm("Stergi contactul "+c.name+" si tot istoricul lui?")) return;
+  S.contacts=S.contacts.filter(function(x){return x.id!==c.id;});
+  S.interactions=S.interactions.filter(function(i){return i.cid!==c.id;});
+  selectedId=null; save(); render();
+};
+document.getElementById("intDateInput").value=iso(new Date());
+document.getElementById("btnAddInt").onclick=function(){
+  var c=byId(selectedId); if(!c) return;
+  var txt=document.getElementById("intTextInput").value.trim();
+  if(!txt){ alert("Scrie ce ati discutat."); return; }
+  var date=document.getElementById("intDateInput").value||iso(new Date());
+  S.interactions.push({id:uid(),cid:c.id,date:date,type:document.getElementById("intTypeSel").value,text:txt});
+  c.lastContact=date; c.nextFollow=plusDays(date, c.freqDays||14);
+  document.getElementById("intTextInput").value="";
+  save(); render();
+};
+["searchInput","tagFilter","statusFilter","sortSel"].forEach(function(id){
+  document.getElementById(id).addEventListener("input", renderList);
+  document.getElementById(id).addEventListener("change", renderList);
+});
+document.getElementById("btnExport").onclick=function(){
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"})); a.download="crm-backup.json"; a.click();
+};
+document.getElementById("importFile").addEventListener("change", function(){
+  var f=this.files[0]; if(!f) return;
+  f.text().then(function(txt){
+    try { var d=JSON.parse(txt); if(d.contacts&&d.interactions){ S=d; selectedId=null; resetForm(); save(); render(); } else alert("Fisier invalid CRM."); }
+    catch(e){ alert("Eroare import: "+e.message); }
+  });
+});
+document.getElementById("btnDemo").onclick=function(){ if(confirm("Inlocuiesti toate datele cu setul demo?")){ S=seed(); selectedId=null; resetForm(); save(); render(); } };
+render(); save();
+</script>
+</body>
+</html>

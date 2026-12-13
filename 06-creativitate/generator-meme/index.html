@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Meme cu text sus/jos pe fundal gradient, export PNG instant.">
+<title>Generator Meme — text pe fundal, export PNG</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #141019; color: #fdf4ff; }
+  main { max-width: 840px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #e9a8f5; margin-top: 0; }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  input[type=text], select { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #4a2b55; background: #211426; color: #fff; }
+  button { padding: 12px 20px; border-radius: 999px; border: none; background: #d946ef; color: #fff; font-weight: 800; cursor: pointer; margin-top: 14px; }
+  button.secondary { background: #3b1d47; }
+  canvas { width: 100%; border-radius: 16px; border: 1px solid #4a2b55; margin-top: 14px; }
+  a.back { color: #e9a8f5; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Generator Meme</h1>
+  <p class="sub">Scrie textul de sus si de jos, alege fundalul, descarca imaginea. Textul se impacheteaza singur.</p>
+  <label for="topInput">Text sus</label>
+  <input type="text" id="topInput" value="CAND DESCHID DIGITALUL">
+  <label for="bottomInput">Text jos</label>
+  <input type="text" id="bottomInput" value="SI SUNT 6 APLICATII NOI">
+  <label for="bgSel">Fundal</label>
+  <select id="bgSel">
+    <option value="violet">Violet</option>
+    <option value="ocean">Ocean</option>
+    <option value="apus">Apus</option>
+    <option value="negru">Negru simplu</option>
+  </select>
+  <button id="btnDraw">Redeseneaza</button>
+  <button id="btnDownload" class="secondary">Descarca PNG</button>
+  <canvas id="memeCanvas" width="800" height="600"></canvas>
+</main>
+<script>
+var THEMES = {
+  violet: ["#4c1d95", "#a21caf"],
+  ocean: ["#0c4a6e", "#0369a1"],
+  apus: ["#7c2d12", "#c2410c"],
+  negru: ["#111111", "#222222"]
+};
+function wrapLines(ctx, text, maxW){
+  var words = String(text||"").toUpperCase().split(/\s+/).filter(Boolean);
+  var lines = [], line = "";
+  words.forEach(function(w){
+    var test = line ? line + " " + w : w;
+    if (ctx.measureText(test).width > maxW && line){ lines.push(line); line = w; } else line = test;
+  });
+  if (line) lines.push(line);
+  return lines.slice(0, 3);
+}
+function drawBlock(ctx, text, isTop){
+  var lines = wrapLines(ctx, text, 720);
+  var lh = 54;
+  lines.forEach(function(l, i){
+    var y = isTop ? (64 + i*lh) : (600 - 64 - (lines.length-1-i)*lh);
+    ctx.strokeStyle = "#000000"; ctx.lineWidth = 8; ctx.lineJoin = "round";
+    ctx.strokeText(l, 400, y);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(l, 400, y);
+  });
+}
+function draw(){
+  var c = document.getElementById("memeCanvas"), ctx = c.getContext("2d");
+  var th = THEMES[document.getElementById("bgSel").value] || THEMES.violet;
+  var g = ctx.createLinearGradient(0,0,800,600);
+  g.addColorStop(0, th[0]); g.addColorStop(1, th[1]);
+  ctx.fillStyle = g; ctx.fillRect(0,0,800,600);
+  ctx.fillStyle = "rgba(255,255,255,0.07)";
+  ctx.beginPath(); ctx.arc(400,300,150,0,Math.PI*2); ctx.fill();
+  ctx.textAlign = "center"; ctx.font = "800 44px system-ui, Arial, sans-serif";
+  drawBlock(ctx, document.getElementById("topInput").value, true);
+  drawBlock(ctx, document.getElementById("bottomInput").value, false);
+}
+["topInput","bottomInput","bgSel"].forEach(function(id){
+  document.getElementById(id).addEventListener("input", draw);
+});
+document.getElementById("btnDraw").onclick = draw;
+document.getElementById("btnDownload").onclick = function(){
+  var a=document.createElement("a");
+  a.href=document.getElementById("memeCanvas").toDataURL("image/png");
+  a.download="meme.png"; a.click();
+};
+draw();
+</script>
+</body>
+</html>

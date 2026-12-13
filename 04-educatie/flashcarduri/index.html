@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Invatare prin repetare: intrebari, intoarcere card, autoevaluare si scor.">
+<title>Flashcarduri RO — invatare prin repetitie</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #1e1033; color: #f3efff; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #c4b5fd; margin-top: 0; }
+  .hud { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0; }
+  .hud div { background: #2a1850; border: 1px solid #452a7a; border-radius: 14px; padding: 10px 16px; font-weight: 700; }
+  #cardEl { background: #2a1850; border: 2px solid #6d28d9; border-radius: 22px; min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px; text-align: center; cursor: pointer; }
+  #cardSide { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #c4b5fd; margin-bottom: 12px; }
+  #cardText { font-size: 26px; line-height: 1.4; font-weight: 700; }
+  #cardHint { color: #a78bfa; margin-top: 14px; font-size: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; justify-content: center; }
+  button { padding: 12px 20px; border-radius: 999px; border: 1px solid #452a7a; background: #2a1850; color: #fff; font-weight: 700; cursor: pointer; }
+  button.good { background: #166534; border-color: #22c55e; }
+  button.bad { background: #7f1d1d; border-color: #ef4444; }
+  button.primary { background: #8b5cf6; border-color: #8b5cf6; }
+  #resultEl { text-align: center; font-size: 18px; line-height: 1.5; }
+  a.back { color: #c4b5fd; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Flashcarduri RO</h1>
+  <p class="sub">Citeste intrebarea, incearca sa raspunzi cu voce tare, apoi intoarce cardul. Marcheaza daca ai stiut.</p>
+  <div class="hud">
+    <div id="progressEl">Card 1/10</div>
+    <div>Stiute: <span id="scoreEl">0</span></div>
+  </div>
+  <div id="cardEl">
+    <div id="cardSide">Intrebare</div>
+    <div id="cardText">—</div>
+    <div id="cardHint">Apasa pe card pentru raspuns</div>
+  </div>
+  <div class="row">
+    <button id="btnFlip" class="primary">Intoarce cardul</button>
+    <button id="btnKnow" class="good">Am stiut</button>
+    <button id="btnDontKnow" class="bad">Nu am stiut</button>
+    <button id="btnShuffle">Amesteca</button>
+    <button id="btnRestart">Reporneste</button>
+  </div>
+  <p id="resultEl"></p>
+</main>
+<script>
+var DECK = [
+  {q:"Capitala Australiei?", a:"Canberra (nu Sydney)"},
+  {q:"Capitala Canadei?", a:"Ottawa"},
+  {q:"Cine a pictat tavanul Capelei Sixtine?", a:"Michelangelo"},
+  {q:"Care este radacina patrata din 144?", a:"12"},
+  {q:"In ce an a fost construita Marea Zidare Chinezesc finalizata dinastiile Ming?", a:"Secolul al XVII-lea (lucrarile au durat secole, zidul Ming s-a incheiat spre 1644)"},
+  {q:"Ce organ produce insulina?", a:"Pancreasul"},
+  {q:"Care este cel mai mare ocean al Pamantului?", a:"Oceanul Pacific"},
+  {q:"Cate minute are o ora?", a:"60 de minute"},
+  {q:"Simbolul chimic al aurului?", a:"Au"},
+  {q:"Capitala Japoniei (nume traditional)?", a:"Tokyo"}
+];
+var order = DECK.map(function(_,i){return i;});
+var idx = 0, known = 0, flipped = false, finished = false;
+function shuffle(){ for(var i=order.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=order[i]; order[i]=order[j]; order[j]=t; } }
+function show(){
+  if(finished) return;
+  var card = DECK[order[idx]];
+  flipped = false;
+  document.getElementById("cardSide").textContent = "Intrebare";
+  document.getElementById("cardText").textContent = card.q;
+  document.getElementById("cardHint").textContent = "Apasa pe card pentru raspuns";
+  document.getElementById("progressEl").textContent = "Card " + (idx+1) + "/" + DECK.length;
+  document.getElementById("scoreEl").textContent = known;
+  document.getElementById("resultEl").textContent = "";
+}
+function flip(){
+  if(finished) return;
+  var card = DECK[order[idx]];
+  flipped = !flipped;
+  document.getElementById("cardSide").textContent = flipped ? "Raspuns" : "Intrebare";
+  document.getElementById("cardText").textContent = flipped ? card.a : card.q;
+  document.getElementById("cardHint").textContent = flipped ? "Ai stiut? Foloseste butoanele de mai jos" : "Apasa pe card pentru raspuns";
+}
+function advance(wasKnown){
+  if(finished) return;
+  if(!flipped){ flip(); return; }
+  if(wasKnown) known++;
+  idx++;
+  document.getElementById("scoreEl").textContent = known;
+  if(idx >= DECK.length){
+    finished = true;
+    document.getElementById("cardSide").textContent = "Gata";
+    document.getElementById("cardText").textContent = "Ai terminat pachetul!";
+    document.getElementById("cardHint").textContent = "Reporneste sau amesteca pentru o noua sesiune";
+    document.getElementById("progressEl").textContent = "Card " + DECK.length + "/" + DECK.length;
+    document.getElementById("resultEl").textContent = "Scor final: " + known + "/" + DECK.length + (known>=8 ? " — excelent!" : " — mai repeta o data si devine automat.");
+  } else show();
+}
+function restart(){ idx=0; known=0; finished=false; show(); }
+document.getElementById("cardEl").onclick = flip;
+document.getElementById("btnFlip").onclick = flip;
+document.getElementById("btnKnow").onclick = function(){ advance(true); };
+document.getElementById("btnDontKnow").onclick = function(){ advance(false); };
+document.getElementById("btnShuffle").onclick = function(){ shuffle(); restart(); };
+document.getElementById("btnRestart").onclick = restart;
+show();
+</script>
+</body>
+</html>

@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Studio film/animatic 2.39:1 cu Ken Burns si pachet Muse Ember: storyboard, shot list, prompturi video per scena, scenariu exportabil.">
+<title>CINEFORGE — Muse Ember Film Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #0b0a10; color: #f2ede4; }
+  header, main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+  header { padding-bottom: 2px; }
+  h1 { margin: 2px 0 4px; font-size: 30px; }
+  h1 .ember { color: #fb923c; }
+  .sub { color: #b8ab98; margin: 0 0 8px; line-height: 1.5; max-width: 960px; }
+  .panel { background: #171410; border: 1px solid #4a3826; border-radius: 16px; padding: 14px; margin-bottom: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #dcbd93; text-transform: uppercase; letter-spacing: .5px; }
+  input[type=text], input[type=number], select, textarea { padding: 10px 12px; border-radius: 10px; border: 1px solid #6b4e2e; background: #100c08; color: #fff; font-family: inherit; }
+  textarea { width: 100%; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #6b4e2e; background: #2b1e11; color: #fff; cursor: pointer; font-weight: 800; }
+  button.primary { background: #fb923c; border-color: #fb923c; color: #2a1500; }
+  button.ember { background: linear-gradient(90deg,#f97316,#e879f9); border: none; color: #fff; }
+  button.danger { background: #3d1a24; border-color: #7a2a3d; }
+  button.small { padding: 6px 11px; font-size: 12px; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cardstat { flex: 1; min-width: 150px; background: #100c08; border: 1px solid #4a3826; border-radius: 14px; padding: 12px; }
+  .cardstat b { font-size: 21px; display: block; margin-top: 2px; }
+  .cardstat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #a8885e; }
+  canvas { width: 100%; display: block; background: #000; border-radius: 12px; border: 1px solid #4a3826; }
+  .transport { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  #scrubInput { flex: 1; min-width: 180px; }
+  .scene-card { background: #100c08; border: 1px solid #4a3826; border-radius: 13px; padding: 11px 13px; margin-bottom: 9px; }
+  .scene-card.active { border-color: #fb923c; box-shadow: 0 0 0 1px #fb923c inset; }
+  .scene-card .hd { font-weight: 800; }
+  .scene-card .mt { color: #b8a07e; font-size: 13px; margin-top: 2px; }
+  .scene-card .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+  #shotList li { background: #100c08; border: 1px solid #4a3826; border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; font-size: 14px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  #msgEl { color: #fdba74; min-height: 20px; }
+  .note { color: #c9a877; font-size: 13px; } a.back { color: #b8ab98; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>CINE<span class="ember">FORGE</span> <span style="font-size:15px;color:#fdba74">× Muse Ember</span></h1>
+  <p class="sub">Studio de film în browser: scrii scenele, playerul le transformă în animatic cinematic (2.39:1, Ken Burns, subtitrări, timecode), iar pachetul <b>Muse Ember</b> împachetează tot filmul ca prompt-uri gata de generat video sau de continuat de motorul AI.</p>
+</header>
+<main>
+  <div class="panel cards">
+    <div class="cardstat"><span class="k">Scene</span><b id="statScenes">0</b></div>
+    <div class="cardstat"><span class="k">Durata filmului</span><b id="statRuntime">0s</b></div>
+    <div class="cardstat"><span class="k">Cadru mediu</span><b id="statAvg">—</b></div>
+    <div class="cardstat"><span class="k">Proiect</span><b id="projectTitleEl" style="font-size:16px">—</b></div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">Proiectul</h3>
+    <div class="row">
+      <div style="flex:2"><label for="titleInput">Titlu film</label><input type="text" id="titleInput" value="Ultimul far" style="width:100%"></div>
+      <div><label for="genreSel">Gen</label><select id="genreSel"><option>Dramă</option><option>Thriller</option><option>Science-Fiction</option><option>Comedie</option><option>Horror</option><option>Documentar</option><option>Romantic</option></select></div>
+      <div><label for="toneSel">Ton</label><select id="toneSel"><option>Serios și liric</option><option>Dinamic</option><option>Întunecat</option><option>Luminos și cald</option><option>Minimalist</option></select></div>
+    </div>
+    <div style="margin-top:8px"><label for="loglineInput">Logline (o propoziție care vinde filmul)</label>
+      <input type="text" id="loglineInput" style="width:100%" placeholder="Ex: Un paznic de far refuză să stingă lumina pentru ultima oară."></div>
+    <div style="margin-top:8px"><label for="castInput">Distribuție vizuală (cast) — descriere vizuală per personaj, lipită în fiecare prompt film-app</label>
+      <textarea id="castInput" rows="2" placeholder="Ex: Bărbat de 70 ani, păr alb, cămașă albastră de lucru, mâini ridate; femeie de 40 ani, păr șaten prins în coc, șorț verde"></textarea></div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="resSel">Rezoluție player / export cadru</label>
+        <select id="resSel"><option value="960x540">960×540 (rapid)</option><option value="1280x720">1280×720 HD</option><option value="1920x1080">1920×1080 Full HD</option></select></div>
+      <div><label for="mulSel">Inmulteste durata tuturor scenelor</label>
+        <select id="mulSel"><option value="0.5">×0.5 mai scurt</option><option value="1.5">×1.5 mai lung</option><option value="2">×2 dublu</option><option value="3">×3 triplu</option></select></div>
+      <button id="btnMultiply">Aplica multiplicatorul</button>
+    </div>
+    <div style="margin-top:8px"><label for="lessonsInput">Lectii de productie (persistate, intră în pachetul Muse Ember)</label>
+      <textarea id="lessonsInput" rows="2" placeholder="Ex: lumina de apus cere expunere +1; evită prim-planurile mai scurte de 4s..."></textarea></div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnSaveProject" class="primary">Salvează proiectul</button>
+      <button id="btnDemo" class="danger">Reseteaza demo</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <canvas id="stageCanvas" width="960" height="540"></canvas>
+    <div class="transport">
+      <button id="btnPrev">⏮ Scena anterioară</button>
+      <button id="btnPlay" class="primary">▶ Rulează animaticul</button>
+      <button id="btnNext">Scena următoare ⏭</button>
+      <input type="range" id="scrubInput" min="0" max="100" step="0.1" value="0" aria-label="scrub Input">
+      <b id="tcEl">00:00 / 00:00</b>
+      <button id="btnFrame">Cadru curent PNG</button>
+    </div>
+    <p style="margin:8px 0 0">Acum: <b id="sceneTitleEl">—</b></p>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px" id="formSceneTitle">Scenă nouă</h3>
+    <div class="row">
+      <div style="flex:2"><label for="headingInput">Titlu scenă</label><input type="text" id="headingInput" placeholder="Ex: 1. Farul la apus" style="width:100%"></div>
+      <div style="flex:2"><label for="locationInput">Locație</label><input type="text" id="locationInput" list="locs" placeholder="Ex: Exterior, far, stâncă">
+        <datalist id="locs"><option>Exterior, pădure</option><option>Interior, apartament</option><option>Exterior, oraș noaptea</option><option>Exterior, plajă</option><option>Interior, birou</option><option>Spațiu, navetă orbitală</option><option>Interior, far</option></datalist></div>
+      <div><label for="timeSel">Momentul zilei</label><select id="timeSel"><option>Dimineață</option><option>Zi</option><option>Apus</option><option>Noapte</option></select></div>
+      <div><label for="secondsInput">Durata (sec, pana la 600)</label><input type="number" id="secondsInput" value="6" min="1" max="600"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="shotSel">Tip cadru</label>
+        <select id="shotSel"><option>Plan larg</option><option>Plan mediu</option><option>Prim-plan</option><option>Detaliu extrem</option><option>Over-the-shoulder</option><option>Unghi olandez</option><option>Aerian / dronă</option></select></div>
+      <div><label for="moveSel">Mișcare cameră</label>
+        <select id="moveSel"><option>Static</option><option>Zoom lent in</option><option>Zoom lent out</option><option>Panoramare lentă</option><option>Travelling inainte</option><option>Ken Burns</option></select></div>
+      <div><label for="lensSel">Obiectiv</label>
+        <select id="lensSel"><option>24mm f/2.8</option><option>35mm anamorfic</option><option selected>50mm f/1.8</option><option>85mm f/1.4</option><option>135mm f/2</option></select></div>
+      <div><label for="transSel">Tranzitie la intrarea scenei</label>
+        <select id="transSel"><option>Tăiere</option><option>Dizolvare</option><option>Fade negru</option><option>Fade alb</option></select></div>
+      <div><label for="moodSel">Muzică scenă (→ PULSEFORGE)</label>
+        <select id="moodSel"><option>Fără muzică</option><option>Lirică, lentă</option><option>Tensionată</option><option>Energică</option><option>Minimală</option></select></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div style="flex:1"><label for="seedInput">Seed vizual scena (opțional, aceeași scenă = aceeași imagine)</label>
+        <input type="text" id="seedInput" placeholder="Ex: far-apus-3" style="width:100%"></div>
+      <div style="flex:2"><label for="negativeInput">Negative prompt (ce evită generatorul video)</label>
+        <input type="text" id="negativeInput" placeholder="Ex: no text, no watermark, no cartoon, no daylight" style="width:100%"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div style="flex:1"><label for="speakerInput">Cine vorbeste (pentru who in dialog, export film-app)</label>
+        <input type="text" id="speakerInput" placeholder="Ex: Paznicul, Ana" style="width:100%"></div>
+      <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="animOnlyInput" aria-label="anim Only Input"> Doar animatic (nu ruta Veo)</label>
+    </div>
+    <div style="margin-top:8px"><label for="actionInput">Acțiune (ce se întâmplă pe ecran)</label>
+      <textarea id="actionInput" rows="2" placeholder="Ex: Bătrânul farar urcă scările cu o lanternă, marea vuiește sub fereastră."></textarea></div>
+    <div style="margin-top:8px"><label for="dialogueInput">Dialog / subtitrare (opțional)</label>
+      <input type="text" id="dialogueInput" style="width:100%" placeholder="Ex: Lumina nu se stinge cât timp stau eu aici."></div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="fxSel">Efect special scena</label>
+        <select id="fxSel"><option>Niciun efect</option><option>Ploaie</option><option>Ceață</option><option>Fulgere</option><option>Particule de praf</option><option>Scântei / foc</option><option>Alb-negru</option><option>Flashback cald (sepia)</option></select></div>
+      <div style="flex:2"><label for="regieInput">Note de regie (blocking, intentie, ritm)</label>
+        <input type="text" id="regieInput" placeholder="Ex: actorul joaca spre camera, pauza 2s inainte de replica, lumina cade din stanga" style="width:100%"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnAddScene" class="primary">Adaugă scena</button>
+      <button id="btnCancelScene" hidden>Anulează editarea</button>
+    </div>
+    <div id="scenesList" style="margin-top:16px"></div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">Shot list (plan de producție)</h3>
+    <ul id="shotList"></ul>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">Text-to-Video GUI + sunet sincron</h3>
+    <div class="row">
+      <div><label for="t2vModelSel">Motor video tinta</label>
+        <select id="t2vModelSel"><option>Prompt generic (EN)</option><option>Stil Veo</option><option>Stil Runway</option><option>Stil Pika/Kling</option></select></div>
+      <div><label for="aspectSel">Format cadru</label>
+        <select id="aspectSel"><option value="2.39">2.39:1 cinematic</option><option value="1.85">1.85:1</option><option value="1.78">16:9</option></select></div>
+      <div><label for="soundVol">Volum sunet scena</label><input type="range" id="soundVol" min="0" max="100" value="70"></div>
+      <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="soundOn" checked aria-label="sound On"> Sunet sincron activ</label>
+    </div>
+    <label for="t2vPreview" style="margin-top:12px">Prompt scena curenta (live, se actualizeaza din editor)</label>
+    <textarea id="t2vPreview" rows="5" readonly></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="btnCopyPrompt" class="primary">Copiaza promptul scenei</button>
+      <button id="btnAnchor">Cadre de ancorare (primul + ultimul) PNG</button>
+      <button id="btnExportVideo" class="ember">▶ Export film .webm cu sunet sincron</button>
+    </div>
+    <p class="note">Sunetul (mare, ploaie, vânt, dronă, pad muzical) e generat procedural și urmărește scena curentă în timpul redării — la export, imaginea și sunetul sunt captate împreună, sincron. Generarea video reală (Veo etc.) rămâne prin prompturile copiate; cadrele de ancorare dau continuitate între clipuri.<br><b>Cu film-app local</b> (același workspace): exportul „Timeline JSON + EDL" include și <code>scenes-filmapp.json</code> în formatul lui — rulează apoi <code>python tools-video\film-app\film_app.py plan --scenes scenes-filmapp.json</code> sau varianta locală automată <code>slideshow</code>.</p>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">Export &amp; motorul Muse Ember</h3>
+    <div class="row">
+      <button id="btnPack" class="ember">⚡ Copiază pachetul Muse Ember</button>
+      <button id="btnPackTxt">Descarcă pachetul (.txt)</button>
+      <button id="btnScript">Descarcă scenariul (.txt)</button>
+      <button id="btnTimeline">Export timeline JSON + EDL</button>
+      <button id="btnVerify">Verifică producția</button>
+    </div>
+    <ul id="verifyList" style="margin-top:10px"></ul>
+    <p class="note">Pachetul Muse Ember conține logline-ul, tonul, shot list-ul complet și, pentru fiecare scenă, un prompt video detaliat (cadru, mișcare, lumină, obiectiv anamorfic, acțiune, dialog) — gata de lipit într-un generator text-to-video sau de dat motorului AI spre continuare și rafinare.</p>
+    <p id="msgEl"></p>
+  </div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — proiectul ramane doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function hashSeed(str){
+  var h=2166136261;
+  for (var i=0;i<str.length;i++){ h=Math.imul(h ^ str.charCodeAt(i), 16777619); }
+  return h>>>0;
+}
+function mulberry32(a){
+  return function(){
+    a|=0; a=(a+0x6D2B79F5)|0;
+    var t=Math.imul(a^(a>>>15),1|a);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function seed(){
+  return {
+    title:"Ultimul far", genre:"Dramă", tone:"Serios și liric",
+    logline:"Un paznic de far, cu o lună înainte de automatizare, refuză să stingă lumina care i-a luminat viața întreagă.",
+    scenes:[
+      {id:uid(),heading:"1. Farul la apus",location:"Exterior, far, stâncă",time:"Apus",shot:"Plan larg",move:"Zenit lent in",action:"Farul se ridică deasupra unei mări agitate, lumina lui se aprinde pentru ultima sută de ori.",dialogue:"",seconds:7},
+      {id:uid(),heading:"2. Ultima urcare",location:"Interior, far",time:"Noapte",shot:"Plan mediu",move:"Travelling inainte",action:"Bătrânul urcă scările spiral, ținându-se de balustradă, cu o lanternă în mână.",dialogue:"Încă o seară. Și încă una după ea.",seconds:6},
+      {id:uid(),heading:"3. Jurnalul de bord",location:"Interior, far",time:"Noapte",shot:"Detaliu extrem",move:"Ken Burns",action:"Mâna ridată scrie ultima linie în jurnalul de bord, cerneala tremură ușor.",dialogue:"",seconds:5},
+      {id:uid(),heading:"4. Furtuna",location:"Exterior, far, stâncă",time:"Noapte",shot:"Aerian / dronă",move:"Panoramare lentă",action:"Valuri uriașe lovesc stânca, farul străpunge ploaia și ceața.",dialogue:"",seconds:6},
+      {id:uid(),heading:"5. Dimineața tăcerii",location:"Exterior, plajă",time:"Dimineață",shot:"Prim-plan",move:"Static",action:"Farul stins, pentru prima dată în 40 de ani. Paznicul privește marea liniștită.",dialogue:"Acum lumina e în mine.",seconds:8}
+    ]
+  };
+}
+function load(){
+  try { var v=store.get("cineforge_v1"); if(v) return JSON.parse(v); } catch(e){}
+  return seed();
+}
+var S = load();
+if(!S.scenes) S = seed();
+var editingId=null;
+var artCache={};
+var RESW=960, RESH=540;
+function applyResolution(resStr){
+  var parts=String(resStr||"960x540").split("x");
+  RESW=parseInt(parts[0],10)||960; RESH=parseInt(parts[1],10)||540;
+  var c=document.getElementById("stageCanvas");
+  c.width=RESW; c.height=RESH;
+  artCache={};
+}
+function save(){ store.set("cineforge_v1", JSON.stringify(S)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function msg(t){ document.getElementById("msgEl").textContent=t; }
+function totalDur(){ return S.scenes.reduce(function(a,s){return a+(s.seconds||5);},0); }
+function fmtTC(sec){
+  sec=Math.max(0,Math.floor(sec));
+  var m=Math.floor(sec/60), s=sec%60;
+  return (m<10?"0":"")+m+":"+(s<10?"0":"")+s;
+}
+var SKY={
+  "Dimineață":["#fda4af","#fde68a","#7dd3fc"],
+  "Zi":["#38bdf8","#7dd3fc","#e0f2fe"],
+  "Apus":["#7c2d12","#f97316","#fbbf24"],
+  "Noapte":["#020617","#1e293b","#334155"]
+};
+function renderSceneArt(scene){
+  var cacheKey=scene.id+"_"+RESW+"x"+RESH;
+  if (artCache[cacheKey]) return artCache[cacheKey];
+  var W=RESW,H=RESH;
+  var cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  var ctx=cv.getContext("2d");
+  var rng=mulberry32(hashSeed((scene.seedVisual||scene.id)+scene.heading+scene.location+W+"x"+H));
+  var sky=SKY[scene.time]||SKY["Zi"];
+  var g=ctx.createLinearGradient(0,0,0,H*0.72);
+  g.addColorStop(0,sky[0]); g.addColorStop(0.65,sky[1]); g.addColorStop(1,sky[2]);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H*0.72);
+  if (scene.time==="Noapte"){
+    ctx.fillStyle="#fff";
+    for (var i=0;i<130;i++){ ctx.globalAlpha=0.3+rng()*0.7; ctx.fillRect(rng()*W, rng()*H*0.6, rng()<0.85?2:3, 2); }
+    ctx.globalAlpha=1;
+    ctx.beginPath(); ctx.arc(W*0.78,H*0.18,26,0,Math.PI*2); ctx.fillStyle="#e2e8f0"; ctx.fill();
+    ctx.beginPath(); ctx.arc(W*0.78+11,H*0.18-4,22,0,Math.PI*2); ctx.fillStyle=sky[0]; ctx.fill();
+  } else {
+    var sunX=W*(0.25+rng()*0.5), sunY=scene.time==="Apus"?H*0.52:H*0.2;
+    var sg=ctx.createRadialGradient(sunX,sunY,4,sunX,sunY,90);
+    sg.addColorStop(0,"rgba(255,255,255,0.95)"); sg.addColorStop(0.25,"rgba(253,224,171,0.8)"); sg.addColorStop(1,"rgba(253,224,171,0)");
+    ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(sunX,sunY,90,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#fff7ed"; ctx.beginPath(); ctx.arc(sunX,sunY,24,0,Math.PI*2); ctx.fill();
+  }
+  var loc=(scene.location||"").toLowerCase();
+  var groundY=H*0.72;
+  ctx.fillStyle="rgba(10,10,16,0.92)"; ctx.fillRect(0,groundY,W,H-groundY);
+  if (loc.indexOf("pădure")>-1||loc.indexOf("padure")>-1){
+    for (var t=0;t<26;t++){
+      var tx=rng()*W, th=90+rng()*170, tw=14+rng()*20;
+      ctx.fillStyle="rgba(6,20,12,0.95)";
+      ctx.beginPath(); ctx.moveTo(tx-tw,groundY+30); ctx.lineTo(tx,groundY+30-th); ctx.lineTo(tx+tw,groundY+30); ctx.closePath(); ctx.fill();
+      ctx.fillRect(tx-3,groundY+22,6,26);
+    }
+  } else if (loc.indexOf("oraș")>-1||loc.indexOf("oras")>-1){
+    for (var b=0;b<16;b++){
+      var bx=rng()*W, bw2=44+rng()*70, bh=90+rng()*210;
+      ctx.fillStyle="rgba(8,10,18,0.95)"; ctx.fillRect(bx,groundY-bh+30,bw2,bh);
+      ctx.fillStyle="rgba(253,224,171,0.9)";
+      for (var wy=groundY-bh+42; wy<groundY+18; wy+=16){
+        for (var wx=bx+7; wx<bx+bw2-8; wx+=13){ if(rng()<0.45) ctx.fillRect(wx,wy,6,8); }
+      }
+    }
+  } else if (loc.indexOf("plajă")>-1||loc.indexOf("plaja")>-1||loc.indexOf("far")>-1){
+    ctx.fillStyle="rgba(12,74,110,0.9)"; ctx.fillRect(0,groundY,W,26);
+    ctx.strokeStyle="rgba(224,242,254,0.5)"; ctx.lineWidth=2;
+    for (var wv=0;wv<5;wv++){
+      ctx.beginPath();
+      var wy2=groundY+8+wv*8;
+      ctx.moveTo(0,wy2);
+      for (var wx2=0;wx2<=W;wx2+=48) ctx.lineTo(wx2, wy2+Math.sin(wx2/60+wv)*3);
+      ctx.stroke();
+    }
+    if (loc.indexOf("far")>-1){
+      var fx=W*0.62;
+      ctx.fillStyle="#e7e5e4";
+      ctx.beginPath(); ctx.moveTo(fx-26,groundY+8); ctx.lineTo(fx-17,groundY-210); ctx.lineTo(fx+17,groundY-210); ctx.lineTo(fx+26,groundY+8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#b91c1c";
+      ctx.fillRect(fx-21,groundY-150,42,26); ctx.fillRect(fx-19,groundY-96,38,24);
+      ctx.fillStyle="#fde68a"; ctx.fillRect(fx-13,groundY-228,26,20);
+      var beam=ctx.createLinearGradient(fx,groundY-218,fx+430,groundY-160);
+      beam.addColorStop(0,"rgba(253,224,171,0.75)"); beam.addColorStop(1,"rgba(253,224,171,0)");
+      ctx.fillStyle=beam;
+      ctx.beginPath(); ctx.moveTo(fx+13,groundY-222); ctx.lineTo(fx+430,groundY-150); ctx.lineTo(fx+430,groundY-96); ctx.lineTo(fx+13,groundY-204); ctx.closePath(); ctx.fill();
+    }
+  } else if (loc.indexOf("birou")>-1||loc.indexOf("apartament")>-1||loc.indexOf("interior")>-1){
+    ctx.fillStyle="rgba(30,22,16,0.9)"; ctx.fillRect(0,0,W,groundY+40);
+    ctx.fillStyle="rgba(253,186,116,0.16)"; ctx.fillRect(W*0.58,H*0.14,W*0.3,H*0.42);
+    ctx.strokeStyle="rgba(253,186,116,0.5)"; ctx.lineWidth=4; ctx.strokeRect(W*0.58,H*0.14,W*0.3,H*0.42);
+    ctx.fillStyle="rgba(0,0,0,0.55)"; ctx.fillRect(0,groundY-6,W,10);
+  } else {
+    ctx.fillStyle="rgba(8,24,16,0.9)";
+    ctx.beginPath(); ctx.moveTo(0,groundY);
+    for (var hx=0;hx<=W;hx+=80) ctx.lineTo(hx, groundY-18-Math.abs(Math.sin(hx/130+rng()*0.4))*46);
+    ctx.lineTo(W,groundY); ctx.closePath(); ctx.fill();
+  }
+  var vg=ctx.createRadialGradient(W/2,H/2,H*0.34,W/2,H/2,H*0.78);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,0.42)");
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  artCache[cacheKey]=cv;
+  return cv;
+}
+function drawFX(ctx, scene, localSec, W, H){
+  var fx=scene.fx||"Niciun efect";
+  if(fx==="Niciun efect"||fx==="Alb-negru"||fx.indexOf("Flashback")===0) return;
+  var rng=mulberry32(hashSeed((scene.seedVisual||scene.id)+":fx:"+Math.floor(localSec*3)));
+  if(fx==="Ploaie"){
+    ctx.strokeStyle="rgba(191,219,254,0.55)"; ctx.lineWidth=2;
+    for(var i=0;i<80;i++){ var x=rng()*W, y=rng()*H; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-7,y+24); ctx.stroke(); }
+  } else if(fx==="Ceață"){
+    var g=ctx.createLinearGradient(0,H*0.42,0,H);
+    g.addColorStop(0,"rgba(226,232,240,0)"); g.addColorStop(1,"rgba(226,232,240,0.55)");
+    ctx.fillStyle=g; ctx.fillRect(0,H*0.42,W,H*0.58);
+  } else if(fx==="Fulgere"){
+    var ph=localSec%2.7;
+    if(ph<0.2){ ctx.fillStyle="rgba(219,234,254,"+(0.4*(1-ph/0.2))+")"; ctx.fillRect(0,0,W,H); }
+    ctx.strokeStyle="rgba(253,224,171,0.95)"; ctx.lineWidth=3; ctx.beginPath();
+    var bx=W*(0.3+rng()*0.4), by=0;
+    ctx.moveTo(bx,by);
+    while(by<H*0.55){ by+=26+rng()*30; bx+=(rng()-0.5)*54; ctx.lineTo(bx,by); }
+    ctx.stroke();
+  } else if(fx==="Particule de praf"){
+    ctx.fillStyle="rgba(253,224,171,0.75)";
+    for(var p=0;p<60;p++){ ctx.beginPath(); ctx.arc(rng()*W, rng()*H, 1+rng()*2.2, 0, Math.PI*2); ctx.fill(); }
+  } else if(fx==="Scântei / foc"){
+    for(var s=0;s<44;s++){
+      ctx.fillStyle=rng()<0.5?"rgba(251,146,60,0.9)":"rgba(253,224,171,0.9)";
+      ctx.beginPath(); ctx.arc(rng()*W, H*0.55+rng()*H*0.45, 1+rng()*2.6, 0, Math.PI*2); ctx.fill();
+    }
+  }
+}
+var cineAC=null, cineN=null, lastSoundIdx=-1, lastThunderCyc=-1, exporting=false, vidRec=null, vidChunks=[];
+function ensureCineAudio(){
+  if (cineAC){ if (cineAC.state==="suspended") cineAC.resume(); return; }
+  var Ctx=window.AudioContext||window.webkitAudioContext;
+  if (!Ctx) return;
+  cineAC=new Ctx();
+  var master=cineAC.createGain();
+  master.gain.value=((parseFloat(document.getElementById("soundVol").value)||70)/100)*0.9;
+  cineN={master:master};
+  master.connect(cineAC.destination);
+  cineN.mediaDest=cineAC.createMediaStreamDestination();
+  master.connect(cineN.mediaDest);
+  var len=cineAC.sampleRate, buf=cineAC.createBuffer(1,len,cineAC.sampleRate), d=buf.getChannelData(0);
+  for (var i=0;i<len;i++) d[i]=Math.random()*2-1;
+  cineN.buf=buf;
+  function noiseBranch(type,freq,q){
+    var src=cineAC.createBufferSource(); src.buffer=buf; src.loop=true;
+    var f=cineAC.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q||0.7;
+    var g=cineAC.createGain(); g.gain.value=0;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+    return g;
+  }
+  function oscGain(type,freq){
+    var o=cineAC.createOscillator(); o.type=type; o.frequency.value=freq;
+    var g=cineAC.createGain(); g.gain.value=0;
+    o.connect(g); g.connect(master); o.start();
+    return {o:o,g:g};
+  }
+  cineN.sea=noiseBranch("lowpass",420,0.5);
+  cineN.wind=noiseBranch("bandpass",650,0.6);
+  cineN.rain=noiseBranch("highpass",2600,0.7);
+  cineN.drone1=oscGain("sawtooth",55);
+  cineN.drone2=oscGain("sine",82.4);
+  cineN.padOscs=[oscGain("sawtooth",220),oscGain("sawtooth",261.6),oscGain("sawtooth",329.6)];
+}
+function setCineGain(node,val){ if(node&&node.gain) node.gain.setTargetAtTime(val, cineAC.currentTime, 0.7); }
+function applySoundRecipe(sc){
+  if(!cineAC||!cineN||!sc) return;
+  var on=document.getElementById("soundOn").checked;
+  var loc=(sc.location||"").toLowerCase();
+  var sea=0,wind=0,rain=0,drone=0,padG=0,freqs=null;
+  if(/plaj|far|mare|ocean|lac/.test(loc)) sea=0.5;
+  if(/pădure|padure|munte|deal/.test(loc)) wind=0.32;
+  if(/oraș|oras|stradă|strada|port/.test(loc)){ wind=Math.max(wind,0.14); drone=Math.max(drone,0.1); }
+  if(sc.fx==="Ploaie") rain=0.55;
+  if(sc.fx==="Ceață") wind=Math.max(wind,0.3);
+  if(sc.mood==="Tensionată"){ drone=Math.max(drone,0.3); padG=0.1; freqs=[110,130.8,164.8]; }
+  else if(sc.mood==="Lirică, lentă"){ padG=0.14; freqs=[220,261.6,329.6]; }
+  else if(sc.mood==="Energică"){ padG=0.16; freqs=[196,246.9,293.7]; }
+  else if(sc.mood==="Minimală"){ padG=0.07; freqs=[146.8,174.6,220]; }
+  if(sc.time==="Noapte"&&drone===0) drone=0.07;
+  if(!on){ sea=wind=rain=drone=padG=0; }
+  setCineGain(cineN.sea,sea); setCineGain(cineN.wind,wind); setCineGain(cineN.rain,rain);
+  setCineGain(cineN.drone1,drone); setCineGain(cineN.drone2,drone*0.7);
+  if(freqs&&cineN.padOscs){
+    cineN.padOscs.forEach(function(po,i){
+      po.o.frequency.setTargetAtTime(freqs[i%freqs.length], cineAC.currentTime, 0.8);
+      setCineGain(po,padG);
+    });
+  }
+}
+function playThunder(){
+  if(!cineAC||!cineN) return;
+  var t=cineAC.currentTime;
+  var src=cineAC.createBufferSource(); src.buffer=cineN.buf;
+  var f=cineAC.createBiquadFilter(); f.type="lowpass"; f.frequency.value=180;
+  var g=cineAC.createGain();
+  g.gain.setValueAtTime(0.55,t); g.gain.exponentialRampToValueAtTime(0.001,t+1.1);
+  src.connect(f); f.connect(g); g.connect(cineN.master);
+  src.start(t, Math.random()*0.4); src.stop(t+1.2);
+}
+function wrapText(ctx, text, maxW){
+  var words=String(text||"").split(/\s+/).filter(Boolean), lines=[], line="";
+  words.forEach(function(w){
+    var test=line?line+" "+w:w;
+    if(ctx.measureText(test).width>maxW && line){ lines.push(line); line=w; } else line=test;
+  });
+  if(line) lines.push(line);
+  return lines.slice(0,3);
+}
+function drawFrame(scene, localT, prevScene, transName, transT){
+  var c=document.getElementById("stageCanvas"), ctx=c.getContext("2d");
+  var W=c.width,H=c.height;
+  ctx.fillStyle="#000"; ctx.fillRect(0,0,W,H);
+  if(!scene){
+    ctx.fillStyle="#b8ab98"; ctx.font="22px system-ui, Arial"; ctx.textAlign="center";
+    ctx.fillText("Adaugă prima scenă ca să rulezi filmul.", W/2, H/2);
+    ctx.textAlign="left";
+    return;
+  }
+  var art=renderSceneArt(scene);
+  var t01=Math.max(0,Math.min(1,localT));
+  var scale=1.04, tx=0, ty=0;
+  if(scene.move==="Zenit lent in"||scene.move==="Zoom lent in"){ scale=1.0+t01*0.18; }
+  else if(scene.move==="Zoom lent out"){ scale=1.18-t01*0.18; }
+  else if(scene.move==="Panoramare lentă"){ scale=1.16; tx=-36+t01*72; }
+  else if(scene.move==="Travelling inainte"){ scale=1.03+t01*0.22; ty=10-t01*16; }
+  else if(scene.move==="Ken Burns"){ scale=1.02+t01*0.12; tx=-16+t01*32; ty=8-t01*12; }
+  ctx.save();
+  ctx.translate(W/2+tx,H/2+ty); ctx.scale(scale,scale); ctx.translate(-W/2,-H/2);
+  if(scene.fx==="Alb-negru") ctx.filter="grayscale(1) contrast(1.15)";
+  else if(scene.fx==="Flashback cald (sepia)") ctx.filter="sepia(0.65) saturate(1.25) hue-rotate(-12deg)";
+  ctx.drawImage(art,0,0);
+  ctx.filter="none";
+  ctx.restore();
+  drawFX(ctx, scene, localT, W, H);
+  if (prevScene && transName && transName!=="Tăiere" && transT<1){
+    if (transName==="Dizolvare"){
+      ctx.globalAlpha=Math.max(0,1-transT);
+      ctx.drawImage(renderSceneArt(prevScene),0,0);
+      ctx.globalAlpha=1;
+    } else if (transName==="Fade alb"){
+      ctx.fillStyle="rgba(255,255,255,"+(1-transT)+")"; ctx.fillRect(0,0,W,H);
+    } else {
+      ctx.fillStyle="rgba(0,0,0,"+(1-transT)+")"; ctx.fillRect(0,0,W,H);
+    }
+  }
+  var barH=Math.round(Math.max(0,(H-W/(parseFloat(document.getElementById("aspectSel").value)||2.39))/2));
+  ctx.fillStyle="#000"; ctx.fillRect(0,0,W,barH); ctx.fillRect(0,H-barH,W,barH);
+  if(scene.dialogue){
+    ctx.font="600 26px system-ui, Arial, sans-serif"; ctx.textAlign="center";
+    var lines=wrapText(ctx, scene.dialogue, W*0.72);
+    lines.forEach(function(l,i){
+      var ly=H-barH-18-(lines.length-1-i)*34;
+      ctx.lineWidth=5; ctx.strokeStyle="rgba(0,0,0,0.85)"; ctx.strokeText(l,W/2,ly);
+      ctx.fillStyle="#fff"; ctx.fillText(l,W/2,ly);
+    });
+    ctx.textAlign="left";
+  }
+  if(localT<1.4){
+    ctx.font="700 15px system-ui, Arial, sans-serif";
+    ctx.fillStyle="rgba(255,255,255,0.92)";
+    ctx.fillText(scene.heading, 26, barH+30);
+  }
+}
+function sceneAt(pos){
+  var acc=0;
+  for (var i=0;i<S.scenes.length;i++){
+    var d=S.scenes[i].seconds||5;
+    if (pos<acc+d) return {idx:i, local:pos-acc};
+    acc+=d;
+  }
+  var last=S.scenes.length-1;
+  return {idx:last, local:last>=0?(S.scenes[last].seconds||5):0};
+}
+var play={playing:false, pos:0, lastTs:0, raf:0};
+function updateUI(){
+  var total=totalDur();
+  var at=sceneAt(play.pos);
+  var sc=S.scenes[at.idx]||null;
+  var prevSc=(at.idx>0)?S.scenes[at.idx-1]:null;
+  var transName=sc?(sc.transition||"Tăiere"):"Tăiere";
+  var transT=(prevSc && at.local<0.6)?(at.local/0.6):1;
+  drawFrame(sc, sc?at.local:0, prevSc, transName, transT);
+  if (at.idx!==lastSoundIdx){
+    lastSoundIdx=at.idx; lastThunderCyc=-1;
+    if (cineAC && sc) applySoundRecipe(sc);
+    updateT2V(sc);
+  }
+  if (sc && sc.fx==="Fulgere" && cineAC && play.playing){
+    var cyc=Math.floor(at.local/2.7);
+    if (cyc!==lastThunderCyc){ lastThunderCyc=cyc; if (at.local>0.3) playThunder(); }
+  }
+  document.getElementById("tcEl").textContent=fmtTC(play.pos)+" / "+fmtTC(total);
+  document.getElementById("sceneTitleEl").textContent=sc?("Scena "+(at.idx+1)+": "+sc.heading+" — "+sc.shot+", "+sc.move):"—";
+  var scrub=document.getElementById("scrubInput");
+  scrub.max=total; if(document.activeElement!==scrub) scrub.value=play.pos;
+  document.querySelectorAll(".scene-card").forEach(function(card,i){
+    card.classList.toggle("active", i===at.idx);
+  });
+  return at;
+}
+function loop(ts){
+  if(!play.playing) return;
+  var dt=(ts-play.lastTs)/1000; play.lastTs=ts;
+  play.pos+=dt;
+  var total=totalDur();
+  if(play.pos>=total){ play.pos=total; stopPlay(); }
+  updateUI();
+  if(play.playing) play.raf=requestAnimationFrame(loop);
+}
+function startPlay(){
+  if(!S.scenes.length){ msg("Adaugă cel puțin o scenă mai întâi."); return; }
+  ensureCineAudio(); lastSoundIdx=-1; lastThunderCyc=-1;
+  if(play.pos>=totalDur()) play.pos=0;
+  play.playing=true; play.lastTs=performance.now();
+  document.getElementById("btnPlay").textContent="❚❚ Pauză";
+  play.raf=requestAnimationFrame(loop);
+}
+function stopPlay(){
+  play.playing=false;
+  if (exporting && vidRec && vidRec.state==="recording") vidRec.stop();
+  if(play.raf) cancelAnimationFrame(play.raf);
+  document.getElementById("btnPlay").textContent="▶ Rulează animaticul";
+}
+document.getElementById("btnPlay").onclick=function(){
+  if(play.playing) stopPlay(); else startPlay();
+};
+document.getElementById("btnPrev").onclick=function(){
+  var at=sceneAt(play.pos);
+  if(at.idx>0){
+    var acc=0; for(var i=0;i<at.idx-1;i++) acc+=S.scenes[i].seconds||5;
+    play.pos=acc; updateUI();
+  }
+};
+document.getElementById("btnNext").onclick=function(){
+  var at=sceneAt(play.pos);
+  if(at.idx<S.scenes.length-1){
+    var acc=0; for(var i=0;i<=at.idx;i++) acc+=S.scenes[i].seconds||5;
+    play.pos=acc; updateUI();
+  }
+};
+document.getElementById("scrubInput").addEventListener("input", function(){
+  play.pos=parseFloat(this.value)||0; updateUI();
+});
+document.getElementById("btnFrame").onclick=function(){
+  var a=document.createElement("a");
+  a.href=document.getElementById("stageCanvas").toDataURL("image/png");
+  a.download="cadru-cineforge.png"; a.click();
+  msg("Cadru curent descărcat ca PNG.");
+};
+function escHtml(t){ var d=document.createElement("div"); d.textContent=t||""; return d.innerHTML; }
+function renderStats(){
+  document.getElementById("statScenes").textContent=S.scenes.length;
+  document.getElementById("statRuntime").textContent=fmtTC(totalDur())+" ("+totalDur()+"s)";
+  document.getElementById("statAvg").textContent=S.scenes.length?Math.round(totalDur()/S.scenes.length)+"s / cadru":"—";
+  document.getElementById("projectTitleEl").textContent=S.title||"—";
+}
+function renderScenes(){
+  var box=document.getElementById("scenesList"); box.innerHTML="";
+  S.scenes.forEach(function(sc,i){
+    var d=document.createElement("div"); d.className="scene-card";
+    d.innerHTML="<div class='hd'></div><div class='mt'></div><div class='acts'></div>";
+    d.querySelector(".hd").textContent=(i+1)+". "+sc.heading;
+    d.querySelector(".mt").textContent=sc.location+" · "+sc.time+" · "+sc.shot+" · "+(sc.lens||"50mm f/1.8")+" · "+sc.move+" · "+sc.seconds+"s"+
+      (sc.dialogue?' · „'+sc.dialogue+'”':"");
+    var acts=d.querySelector(".acts");
+    function mkBtn(label, fn){
+      var b=document.createElement("button"); b.className="small"; b.textContent=label; b.onclick=fn; acts.appendChild(b);
+    }
+    mkBtn("Sari la scena", function(){
+      var acc=0; for(var k=0;k<i;k++) acc+=S.scenes[k].seconds||5;
+      play.pos=acc; updateUI();
+    });
+    mkBtn("Duplica", function(){
+      var copy=JSON.parse(JSON.stringify(sc)); copy.id=uid(); copy.heading=sc.heading+" (copie)";
+      S.scenes.splice(i+1,0,copy); save(); renderAll();
+    });
+    mkBtn("Editeaza", function(){ startEdit(sc); });
+    mkBtn("Sus", function(){ if(i>0){ var t=S.scenes[i-1]; S.scenes[i-1]=sc; S.scenes[i]=t; save(); renderAll(); } });
+    mkBtn("Jos", function(){ if(i<S.scenes.length-1){ var t=S.scenes[i+1]; S.scenes[i+1]=sc; S.scenes[i]=t; save(); renderAll(); } });
+    var del=document.createElement("button"); del.className="small danger"; del.textContent="Sterge";
+    del.onclick=function(){
+      if(!confirm("Stergi scena „"+sc.heading+"”?")) return;
+      S.scenes=S.scenes.filter(function(x){return x.id!==sc.id;});
+      delete artCache[sc.id];
+      if(play.pos>totalDur()) play.pos=0;
+      save(); renderAll();
+    };
+    acts.appendChild(del);
+    box.appendChild(d);
+  });
+  if(!S.scenes.length) box.innerHTML="<p class='note'>Nicio scenă. Adaugă prima scenă cu formularul de mai sus.</p>";
+}
+function renderShotList(){
+  var ul=document.getElementById("shotList"); ul.innerHTML="";
+  S.scenes.forEach(function(sc,i){
+    var li=document.createElement("li");
+    li.textContent="SHOT "+(i+1)+" · "+sc.shot+" · "+(sc.lens||"50mm f/1.8")+" · "+sc.move+" · "+sc.location+" ("+sc.time+") · "+sc.seconds+"s · tranziție: "+(sc.transition||"Tăiere")+" · efecte: "+(sc.fx||"Niciun efect")+" · "+sc.heading;
+    ul.appendChild(li);
+  });
+  if(!S.scenes.length) ul.innerHTML="<li>Nicio scenă de filmat.</li>";
+}
+function renderAll(){ renderStats(); renderScenes(); renderShotList(); updateUI(); }
+function resetSceneForm(){
+  editingId=null;
+  ["headingInput","locationInput","actionInput","dialogueInput","seedInput","negativeInput","regieInput","speakerInput"].forEach(function(id){document.getElementById(id).value="";});
+  document.getElementById("animOnlyInput").checked=false;
+  document.getElementById("fxSel").value="Niciun efect";
+  document.getElementById("lensSel").value="50mm f/1.8";
+  document.getElementById("transSel").value="Tăiere";
+  document.getElementById("moodSel").value="Fără muzică";
+  document.getElementById("secondsInput").value=6;
+  document.getElementById("formSceneTitle").textContent="Scenă nouă";
+  document.getElementById("btnAddScene").textContent="Adaugă scena";
+  document.getElementById("btnCancelScene").hidden=true;
+}
+function startEdit(sc){
+  editingId=sc.id;
+  document.getElementById("headingInput").value=sc.heading;
+  document.getElementById("locationInput").value=sc.location||"";
+  document.getElementById("timeSel").value=sc.time;
+  document.getElementById("shotSel").value=sc.shot;
+  document.getElementById("moveSel").value=sc.move.replace("Zenit lent in","Zoom lent in");
+  document.getElementById("actionInput").value=sc.action||"";
+  document.getElementById("dialogueInput").value=sc.dialogue||"";
+  document.getElementById("lensSel").value=sc.lens||"50mm f/1.8";
+  document.getElementById("transSel").value=sc.transition||"Tăiere";
+  document.getElementById("moodSel").value=sc.mood||"Fără muzică";
+  document.getElementById("seedInput").value=sc.seedVisual||"";
+  document.getElementById("negativeInput").value=sc.negative||"";
+  document.getElementById("fxSel").value=sc.fx||"Niciun efect";
+  document.getElementById("regieInput").value=sc.regie||"";
+  document.getElementById("speakerInput").value=sc.speaker||"";
+  document.getElementById("animOnlyInput").checked=!!sc.animOnly;
+  document.getElementById("secondsInput").value=sc.seconds||5;
+  document.getElementById("formSceneTitle").textContent="Editează: "+sc.heading;
+  document.getElementById("btnAddScene").textContent="Salvează modificările";
+  document.getElementById("btnCancelScene").hidden=false;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.getElementById("btnAddScene").onclick=function(){
+  var heading=document.getElementById("headingInput").value.trim();
+  if(!heading){ alert("Scrie titlul scenei."); return; }
+  var rec={
+    id: editingId||uid(),
+    heading:heading,
+    location:document.getElementById("locationInput").value.trim()||"Exterior, locație nespecificată",
+    time:document.getElementById("timeSel").value,
+    shot:document.getElementById("shotSel").value,
+    move:document.getElementById("moveSel").value,
+    action:document.getElementById("actionInput").value.trim(),
+    dialogue:document.getElementById("dialogueInput").value.trim(),
+    lens:document.getElementById("lensSel").value,
+    transition:document.getElementById("transSel").value,
+    mood:document.getElementById("moodSel").value,
+    seedVisual:document.getElementById("seedInput").value.trim(),
+    negative:document.getElementById("negativeInput").value.trim(),
+    fx:document.getElementById("fxSel").value,
+    regie:document.getElementById("regieInput").value.trim(),
+    speaker:document.getElementById("speakerInput").value.trim(),
+    animOnly:document.getElementById("animOnlyInput").checked,
+    seconds:Math.max(1, Math.min(600, parseInt(document.getElementById("secondsInput").value,10)||5))
+  };
+  if(editingId){
+    S.scenes=S.scenes.map(function(x){return x.id===editingId?rec:x;});
+    delete artCache[editingId];
+  } else S.scenes.push(rec);
+  save(); resetSceneForm(); renderAll();
+};
+document.getElementById("btnCancelScene").onclick=resetSceneForm;
+document.getElementById("btnSaveProject").onclick=function(){
+  S.title=document.getElementById("titleInput").value.trim()||"Film fără titlu";
+  S.genre=document.getElementById("genreSel").value;
+  S.tone=document.getElementById("toneSel").value;
+  S.logline=document.getElementById("loglineInput").value.trim();
+  S.resolution=document.getElementById("resSel").value;
+  S.lessons=document.getElementById("lessonsInput").value.trim();
+  S.cast=document.getElementById("castInput").value.trim();
+  save(); renderStats();
+  msg("Proiect salvat: „"+S.title+"”.");
+};
+document.getElementById("btnDemo").onclick=function(){
+  if(!confirm("Înlocuiești proiectul curent cu filmul demo?")) return;
+  stopPlay(); play.pos=0; artCache={}; editingId=null;
+  S=seed();
+  document.getElementById("titleInput").value=S.title;
+  document.getElementById("genreSel").value=S.genre;
+  document.getElementById("toneSel").value=S.tone;
+  document.getElementById("loglineInput").value=S.logline;
+  save(); renderAll();
+};
+var SHOT_EN={"Plan larg":"wide establishing shot","Plan mediu":"medium shot","Prim-plan":"intimate close-up","Detaliu extrem":"extreme close-up","Over-the-shoulder":"over-the-shoulder shot","Unghi olandez":"Dutch angle","Aerian / dronă":"sweeping aerial drone shot"};
+var MOVE_EN={"Static":"locked-off static camera","Zoom lent in":"slow push-in zoom","Zoom lent out":"slow pull-out zoom","Panoramare lentă":"slow cinematic pan","Travelling inainte":"slow dolly forward","Ken Burns":"gentle Ken Burns drift"};
+var TIME_EN={"Dimineață":"soft morning light","Zi":"bright natural daylight","Apus":"golden hour sunset light","Noapte":"moonlit night with practical lights"};
+var GENRE_EN={"Dramă":"intimate dramatic realism, naturalistic light","Thriller":"taut suspense, high-contrast chiaroscuro","Science-Fiction":"volumetric sci-fi production design with practical light","Comedie":"warm bright comedy timing, lively background life","Horror":"dread-filled darkness, restrained secondary movement","Documentar":"verité documentary realism","Romantic":"soft romantic glow, shallow focus"};
+var GENRE_SLUG={"Dramă":"drama","Thriller":"thriller","Science-Fiction":"sf","Comedie":"comedy","Horror":"horror","Documentar":"documentary","Romantic":"romantic"};
+var MOOD_SUGGEST={"Lirică, lentă":"PULSEFORGE preset Lo-Fi la 78 BPM, pad + lead rar","Tensionată":"PULSEFORGE Techno la 132 BPM, bass pulsant, fara lead","Energică":"PULSEFORGE Deep House la 124 BPM, kick four-on-the-floor","Minimală":"PULSEFORGE Lo-Fi la 78 BPM, doar pad si hats rare","Fără muzică":"fara coloana sonora pe aceasta scena"};
+var FX_EN={"Ploaie":"visible rain streaks","Ceață":"low rolling fog","Fulgere":"lightning flash with bright bolt","Particule de praf":"floating dust particles in the light","Scântei / foc":"rising sparks and ember glow","Alb-negru":"high-contrast black and white grading","Flashback cald (sepia)":"warm sepia flashback grading"};
+function buildScenePrompt(sc){
+  if(!sc) return "Nicio scenă selectată.";
+  var L=[];
+  L.push("["+document.getElementById("t2vModelSel").value+" | format "+document.getElementById("aspectSel").value+":1 | "+sc.seconds+"s | "+(sc.lens||"50mm f/1.8")+"]");
+  L.push("TEXT-TO-VIDEO: cinematic "+(SHOT_EN[sc.shot]||sc.shot)+", "+(MOVE_EN[sc.move]||sc.move)+" camera, "+sc.location+", "+(TIME_EN[sc.time]||"")+" lighting, "+(FX_EN[sc.fx]||"")+", "+(GENRE_EN[S.genre]||"cinematic realism")+", "+(S.tone||"")+" mood, "+(sc.lens||"")+" lens, subtle film grain. ACTION: "+(sc.action||"—"));
+  if (sc.dialogue) L.push("DIALOGUE (RO, subtitrare/lip-sync): „"+sc.dialogue+"”");
+  if (sc.regie) L.push("REGIE: "+sc.regie);
+  if (sc.negative) L.push("NEGATIVE PROMPT: "+sc.negative);
+  if (sc.seedVisual) L.push("SEED / REFERINTA VIZUALA: "+sc.seedVisual);
+  L.push("CONTINUITATE: scena 1 = text-to-video liber; scenele urmatoare = mod Cadre (Frames-to-Video), primul cadru = ultimul cadru SALVAT din clipul anterior, nu redesenat (butonul Cadre de ancorare).");
+  return L.join("\n");
+}
+function updateT2V(sc){
+  var el=document.getElementById("t2vPreview");
+  if(el) el.value=buildScenePrompt(sc);
+}
+function buildPack(){
+  var L=[];
+  L.push("PACHET CINEFORGE × MUSE EMBER — productie film");
+  L.push("Titlu: "+S.title);
+  L.push("Gen: "+(S.genre||"—")+" | Ton: "+(S.tone||"—")+" | Durata totala: "+fmtTC(totalDur())+" ("+S.scenes.length+" scene)");
+  L.push("Logline: "+(S.logline||"—"));
+  L.push("");
+  L.push("INSTRUCTIUNE PENTRU MOTORUL MUSE EMBER: continua si rafineaza acest film pastrand structura scenelor; pentru fiecare scena genereaza promptul video final, backlog-ul de asset-uri si orice dialog lipsa, in tonul indicat.");
+  L.push("");
+  if (S.scenes.length>=3){
+    var third=Math.ceil(S.scenes.length/3);
+    L.push("STRUCTURA NARATIVA (3 acte, calculata automat):");
+    L.push("Actul I — instalare: scenele 1-"+third+" | Actul II — confruntare: scenele "+(third+1)+"-"+(third*2)+" | Actul III — rezolvare: scenele "+(third*2+1)+"-"+S.scenes.length);
+    L.push("Motorule Muse Ember: verifica daca scena 1 instaleaza lumea, mijlocul ridica miza si ultima scena inchide arcul; propune ajustarile necesare.");
+    L.push("");
+  }
+  S.scenes.forEach(function(sc,i){
+    L.push("SCENA "+(i+1)+" — "+sc.heading+" ("+sc.seconds+"s)");
+    L.push("Locatie: "+sc.location+" | Moment: "+sc.time+" | Cadru: "+sc.shot+" | Obiectiv: "+(sc.lens||"50mm f/1.8")+" | Miscare: "+sc.move+" | Tranzitie: "+(sc.transition||"Tăiere"));
+    L.push("Muzica: "+(sc.mood||"Fără muzică")+" -> "+(MOOD_SUGGEST[sc.mood]||MOOD_SUGGEST["Fără muzică"]));
+    if (sc.seedVisual) L.push("Seed vizual / referinta: "+sc.seedVisual);
+    if (sc.fx && sc.fx!=="Niciun efect") L.push("Efecte speciale: "+sc.fx);
+    if (sc.regie) L.push("Regie: "+sc.regie);
+    if (sc.negative) L.push("Negative prompt: "+sc.negative);
+    if(sc.action) L.push("Actiune: "+sc.action);
+    if(sc.dialogue) L.push("Dialog: „"+sc.dialogue+"”");
+    L.push("PROMPT VIDEO (EN): cinematic "+(SHOT_EN[sc.shot]||"shot")+" on "+(sc.lens||"50mm f/1.8")+" lens, "+(MOVE_EN[sc.move]||"camera movement")+", "+sc.location+", "+(TIME_EN[sc.time]||"")+", "+(S.tone||"")+" mood, "+(GENRE_EN[S.genre]||"cinematic realism")+", subtle film grain, 2.39:1 aspect ratio. Action: "+(sc.action||"—")+(FX_EN[sc.fx]?", "+FX_EN[sc.fx]:"")+(sc.negative?" Avoid: "+sc.negative:""));
+    L.push("");
+  });
+  if (S.lessons) { L.push("LECTII DE PRODUCTIE (persistate):"); L.push(S.lessons); L.push(""); }
+  return L.join("\n");
+}
+function buildScript(){
+  var L=[];
+  L.push("FADE IN:");
+  L.push("");
+  L.push(S.title.toUpperCase());
+  L.push((S.logline||"")+"");
+  L.push("");
+  S.scenes.forEach(function(sc,i){
+    L.push((sc.time==="Noapte"?"INT./EXT.":"EXT.").toUpperCase()+" "+sc.heading.toUpperCase()+" — "+sc.location.toUpperCase());
+    L.push("");
+    if(sc.action) L.push(sc.action);
+    if(sc.regie) L.push("[Regie: "+sc.regie+"]");
+    if(sc.dialogue){
+      L.push("");
+      L.push("                 PERSONAJ");
+      L.push("        „"+sc.dialogue+"”");
+    }
+    L.push("");
+  });
+  L.push("FADE OUT.");
+  return L.join("\n");
+}
+function copyText(txt){
+  function done(){ msg("Text copiat în clipboard."); }
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){ msg(txt.slice(0,120)+"… (copierea automată a eșuat)"); });
+  else msg(txt.slice(0,160)+"…");
+}
+function downloadText(name, txt){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"}));
+  a.download=name; a.click();
+}
+document.getElementById("btnPack").onclick=function(){ copyText(buildPack()); };
+document.getElementById("btnPackTxt").onclick=function(){ downloadText("pachet-muse-ember.txt", buildPack()); msg("Pachet Muse Ember descărcat (.txt)."); };
+document.getElementById("btnScript").onclick=function(){ downloadText("scenariu.txt", buildScript()); msg("Scenariul a fost descărcat (.txt)."); };
+document.getElementById("btnMultiply").onclick=function(){
+  var f=parseFloat(document.getElementById("mulSel").value)||1;
+  S.scenes.forEach(function(sc){ sc.seconds=Math.max(1, Math.min(600, Math.round((sc.seconds||5)*f))); });
+  save(); renderAll();
+  msg("Duratele au fost înmulțite cu "+String(f).replace(".",",")+". Total acum: "+fmtTC(totalDur())+".");
+};
+document.getElementById("resSel").addEventListener("change", function(){
+  applyResolution(this.value); updateUI();
+  msg("Rezoluție player: "+this.value+" (exportul de cadru urmează aceeași rezoluție).");
+});
+document.getElementById("btnVerify").onclick=function(){
+  var issues=[];
+  if(!GENRE_SLUG[S.genre]) issues.push("Gen necunoscut pentru exportul film-app („"+(S.genre||"—")+"”) — va fi exportat ca drama prin fallback. Alege un gen din lista proiectului.");
+  if(!S.scenes.length) issues.push("Nicio scenă: adaugă cel puțin o scenă.");
+  var seen={};
+  S.scenes.forEach(function(sc,i){
+    var n=i+1;
+    if(!sc.action) issues.push("Scena "+n+": lipsește acțiunea.");
+    if(!sc.location) issues.push("Scena "+n+": lipsește locația.");
+    if(sc.dialogue){
+      var words=sc.dialogue.trim().split(/\s+/).filter(Boolean).length;
+      var clipSec=sc.animOnly?(sc.seconds||5):Math.min(sc.seconds||5,8);
+      var budget=Math.max(3, Math.round(clipSec*2.5));
+      if(words>budget) issues.push("Scena "+n+": dialog de "+words+" cuvinte peste bugetul pe clip (~"+budget+" cuvinte la "+clipSec+"s; prag sigur 15-20 cuvinte/8s).");
+      if(!sc.animOnly && (sc.seconds||0)>8) issues.push("Scena "+n+": "+sc.seconds+"s cu dialog pe ruta Veo — taie la clipuri de maximum 8s sau marchează scena ca doar-animatic.");
+      if(/\d/.test(sc.dialogue)) issues.push("Scena "+n+": dialogul conține cifre — scrie numeralele ca cuvinte, cu acord (exemplu corect: doua zile, niciodata cifra 2).");
+      if(sc.dialogue.length>30 && !/[ăâîșţßĂÂÎȘŢ]/.test(sc.dialogue) && /( si | in | un | o | de | la | sa )/.test(" "+sc.dialogue.toLowerCase()+" "))
+        issues.push("Scena "+n+": dialog fără diacritice vizibile — replicile RO cer diacritice (ă/â/î/ș/ț).");
+    }
+    if(sc.animOnly && (sc.seconds||0)>8) issues.push("Notă scena "+n+": marcata doar-animatic, dar are "+sc.seconds+"s — pe ruta Veo trebuie taiata la clipuri de maximum 8s inainte de generare, altfel planul o pretuieste si o trateaza ca clip Veo unic.");
+    if(seen[sc.heading]) issues.push("Scena "+n+": titlu duplicat „"+sc.heading+"”.");
+    seen[sc.heading]=true;
+  });
+  var ul=document.getElementById("verifyList"); ul.innerHTML="";
+  if(!issues.length){
+    ul.innerHTML="<li>Verificare de producție trecută: toate scenele au acțiune și locație, dialogurile încap în durată, niciun titlu duplicat.</li>";
+  } else {
+    issues.forEach(function(t){ var li=document.createElement("li"); li.textContent=t; ul.appendChild(li); });
+  }
+  var infoLi=document.createElement("li");
+  infoLi.textContent="Notă: verificarea pe fișier (streamuri video+audio, codec, mărime >0, cadre de îmbinare) se face la export/clipurile generate (ffprobe) — verificarea de aici acoperă scenariul și dialogul.";
+  ul.appendChild(infoLi);
+  msg(issues.length?("Verificare: "+issues.length+" probleme de producție."):"Verificare de producție trecută.");
+};
+function tcFrames(sec){
+  var fr=Math.round(sec*24);
+  function p2(n){ return (n<10?"0":"")+n; }
+  var s=Math.floor(fr/24), f=fr%24;
+  return p2(Math.floor(s/3600))+":"+p2(Math.floor(s/60)%60)+":"+p2(s%60)+":"+p2(f);
+}
+document.getElementById("btnTimeline").onclick=function(){
+  var acc=0, rows=[], edl=[];
+  S.scenes.forEach(function(sc,i){
+    var dur=sc.seconds||5;
+    rows.push({index:i+1, heading:sc.heading, inTC:tcFrames(acc), outTC:tcFrames(acc+dur), durationSec:dur,
+      shot:sc.shot, lens:sc.lens||"50mm f/1.8", location:sc.location, time:sc.time, transition:sc.transition||"Tăiere"});
+    edl.push(String(i+1).padStart(3,"0")+"  AX  V  C  "+tcFrames(acc)+" "+tcFrames(acc+dur)+" "+tcFrames(acc)+" "+tcFrames(acc+dur)+"  "+sc.heading);
+    acc+=dur;
+  });
+  var GENRE_SLUG={"Dramă":"drama","Thriller":"thriller","Science-Fiction":"sf","Comedie":"comedy","Horror":"horror","Documentar":"documentary","Romantic":"romantic"};
+  function microLife(sc){
+    var loc=(sc.location||"").toLowerCase();
+    if(/pădure|padure|munte|deal/.test(loc)) return ["leaves tremble in a light breeze","distant movement in the canopy"];
+    if(/plaj|far|mare/.test(loc)) return ["sea breeze moves fabric and spray in the distance","small waves shift on the shore"];
+    if(/oraș|oras|stradă|strada/.test(loc)) return ["distant traffic glow, subtle background movement","a passerby crosses far in the background"];
+    if(/interior|apartament|birou|camer/.test(loc)) return ["soft dust motes drift in the light","a ceiling fan turns slowly in the background"];
+    return ["subtle background life that does not compete with the action"];
+  }
+  var fa={title:S.title, genre:GENRE_SLUG[S.genre]||"drama",
+    characters:(S.cast&&S.cast.trim())?S.cast.trim():("Cinematic scene, "+(GENRE_EN[S.genre]||"cinematic realism")),
+    logline:S.logline||"", scenes:S.scenes.map(function(sc){
+    return {shot:(SHOT_EN[sc.shot]||sc.shot), angle:(sc.shot==="Unghi olandez"?"dutch angle":"eye-level angle"),
+      camera:(MOVE_EN[sc.move]||sc.move), lens:(sc.lens||"50mm f/1.8"),
+      lighting:(TIME_EN[sc.time]||""),
+      set_life: microLife(sc),
+      action:(sc.action||"")+(FX_EN[sc.fx]?" "+FX_EN[sc.fx]+".":"")+(sc.regie?" Directing: "+sc.regie:""),
+      seconds:sc.seconds||5, animatic_only:!!sc.animOnly,
+      negative_prompt: sc.negative||undefined,
+      dialogue: sc.dialogue?[{who:(sc.speaker||"Personaj"), text:sc.dialogue}]:[]};
+  })};
+  downloadText("timeline.json", JSON.stringify({title:S.title, fps:24, resolution:S.resolution||"960x540", totalSec:acc, scenes:rows}, null, 2));
+  downloadText("timeline.edl", edl.join("\n"));
+  setTimeout(function(){ downloadText("scenes-filmapp.json", JSON.stringify(fa,null,2)); }, 700);
+  msg("Timeline exportat: timeline.json + timeline.edl + scenes-filmapp.json ("+S.scenes.length+" scene, "+fmtTC(acc)+"). Pentru film-app: python tools-video\\film-app\\film_app.py plan --scenes scenes-filmapp.json");
+};
+document.getElementById("btnCopyPrompt").onclick=function(){
+  var at=sceneAt(play.pos); var sc=S.scenes[at.idx];
+  if(!sc){ msg("Nicio scenă de copiat."); return; }
+  copyText(buildScenePrompt(sc));
+};
+document.getElementById("t2vModelSel").addEventListener("change", function(){ updateT2V(S.scenes[sceneAt(play.pos).idx]); });
+document.getElementById("aspectSel").addEventListener("change", function(){ updateUI(); });
+document.getElementById("soundVol").addEventListener("input", function(){
+  if (cineN && cineN.master) cineN.master.gain.value=(parseFloat(this.value)||70)/100*0.9;
+});
+document.getElementById("soundOn").addEventListener("change", function(){
+  lastSoundIdx=-1;
+  if (cineAC){ var at=sceneAt(play.pos); if (S.scenes[at.idx]) applySoundRecipe(S.scenes[at.idx]); }
+});
+document.getElementById("btnAnchor").onclick=function(){
+  var at=sceneAt(play.pos); var sc=S.scenes[at.idx];
+  if(!sc){ msg("Nicio scenă pentru cadre de ancorare."); return; }
+  var stage=document.getElementById("stageCanvas");
+  drawFrame(sc, 0, null, "Tăiere", 1);
+  var c1=document.createElement("canvas"); c1.width=stage.width; c1.height=stage.height;
+  c1.getContext("2d").drawImage(stage,0,0);
+  drawFrame(sc, sc.seconds, null, "Tăiere", 1);
+  var c2=document.createElement("canvas"); c2.width=stage.width; c2.height=stage.height;
+  c2.getContext("2d").drawImage(stage,0,0);
+  var sheet=document.createElement("canvas"); sheet.width=stage.width*2; sheet.height=stage.height;
+  var sctx=sheet.getContext("2d");
+  sctx.drawImage(c1,0,0); sctx.drawImage(c2,stage.width,0);
+  sctx.fillStyle="#fff"; sctx.font="700 22px system-ui, Arial";
+  sctx.fillText("PRIMUL CADRU", 18, 34); sctx.fillText("ULTIMUL CADRU", stage.width+18, 34);
+  var a=document.createElement("a");
+  a.href=sheet.toDataURL("image/png"); a.download="ancorare-scena-"+(at.idx+1)+".png"; a.click();
+  updateUI();
+  msg("Cadre de ancorare descărcate: primul (stânga) + ultimul (dreapta) cadru al scenei curente — pentru continuitate în generatorul video.");
+};
+document.getElementById("btnExportVideo").onclick=function(){
+  var btn=document.getElementById("btnExportVideo");
+  if (exporting){ if (vidRec && vidRec.state==="recording") vidRec.stop(); return; }
+  if (!window.MediaRecorder){ msg("MediaRecorder nu e disponibil în acest browser."); return; }
+  ensureCineAudio();
+  if (!cineAC || !cineN){ msg("Sunetul nu s-a putut inițializa în acest browser."); return; }
+  play.pos=0; lastSoundIdx=-1;
+  startPlay();
+  var canvasStream=document.getElementById("stageCanvas").captureStream(30);
+  var tracks=canvasStream.getVideoTracks().concat(cineN.mediaDest.stream.getAudioTracks());
+  var stream=new MediaStream(tracks);
+  var mime="";
+  ["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].forEach(function(m){
+    if (!mime && window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) mime=m;
+  });
+  vidChunks=[];
+  vidRec=new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
+  vidRec.ondataavailable=function(e){ if(e.data.size) vidChunks.push(e.data); };
+  vidRec.onstop=function(){
+    exporting=false;
+    btn.textContent="▶ Export film .webm cu sunet sincron";
+    var blob=new Blob(vidChunks,{type:(vidRec.mimeType||"video/webm")});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=(S.title||"film").toLowerCase().replace(/\s+/g,"-")+".webm"; a.click();
+    msg("Film exportat cu sunet sincron (.webm): imagine + sunet captate împreună, în timpul redării.");
+  };
+  vidRec.start(250);
+  exporting=true;
+  btn.textContent="■ Opreste exportul";
+  msg("Export video în curs — redarea și înregistrarea rulează sincron până la finalul filmului (sau apasă din nou pentru oprire).");
+};
+document.getElementById("titleInput").value=S.title||"";
+document.getElementById("genreSel").value=S.genre||"Dramă";
+document.getElementById("toneSel").value=S.tone||"Serios și liric";
+document.getElementById("loglineInput").value=S.logline||"";
+document.getElementById("lessonsInput").value=S.lessons||"";
+document.getElementById("castInput").value=S.cast||"";
+document.getElementById("resSel").value=S.resolution||"960x540";
+applyResolution(S.resolution||"960x540");
+renderAll();
+</script>
+</body>
+</html>

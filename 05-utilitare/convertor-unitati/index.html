@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Lungime, masa, volum si temperatura (formule exacte C/F/K), conversie instant.">
+<title>Convertor Unitati — lungime, masa, temperatura, volum</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #17130f; color: #fdf6ec; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #d6b48a; margin-top: 0; }
+  label { display: block; margin: 14px 0 4px; font-weight: 600; }
+  select, input[type=number] { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #54402a; background: #231b12; color: #fff; font-size: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: end; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  button { padding: 12px 18px; border-radius: 999px; border: 1px solid #54402a; background: #322416; color: #fff; cursor: pointer; font-weight: 700; }
+  #resultEl { background: #231b12; border: 1px solid #54402a; border-radius: 16px; padding: 20px; margin-top: 18px; font-size: 24px; font-weight: 800; text-align: center; }
+  .note { color: #d6b48a; font-size: 13px; } a.back { color: #d6b48a; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Convertor de Unitati</h1>
+  <p class="sub">Lungime, masa, volum si temperatura — conversie instant din valoarea scrisa.</p>
+  <label for="catSel">Categorie</label>
+  <select id="catSel">
+    <option value="lungime">Lungime</option>
+    <option value="masa">Masa</option>
+    <option value="volum">Volum</option>
+    <option value="temp">Temperatura</option>
+  </select>
+  <label for="valInput">Valoare</label>
+  <input type="number" id="valInput" value="1" step="any">
+  <div class="grid">
+    <div><label for="fromSel">Din</label><select id="fromSel"></select></div>
+    <button id="btnSwap" title="Invers">⇄</button>
+    <div><label for="toSel">In</label><select id="toSel"></select></div>
+  </div>
+  <div id="resultEl">—</div>
+  <p class="note">Temperatura se converteste cu formulele exacte (C/F/K), restul unitatilor sunt liniare fata de unitatea de baza a categoriei.</p>
+</main>
+<script>
+var UNITS = {
+  lungime: [{n:"metri", f:1},{n:"kilometri", f:1000},{n:"centimetri", f:0.01},{n:"milimetri", f:0.001},{n:"mile", f:1609.344},{n:"iarzi", f:0.9144},{n:"picioare", f:0.3048}],
+  masa: [{n:"kilograme", f:1},{n:"grame", f:0.001},{n:"tone", f:1000},{n:"livre", f:0.45359237},{n:"uncii", f:0.0283495231}],
+  volum: [{n:"litri", f:1},{n:"mililitri", f:0.001},{n:"metri cubi", f:1000},{n:"galoane US", f:3.785411784}],
+  temp: [{n:"grade Celsius", f:0},{n:"grade Fahrenheit", f:0},{n:"Kelvin", f:0}]
+};
+function unitName(i){ var u = UNITS[document.getElementById("catSel").value]; return u[i] ? u[i].n : ""; }
+function fillSelects(){
+  var cat = document.getElementById("catSel").value;
+  var from = document.getElementById("fromSel"), to = document.getElementById("toSel");
+  from.innerHTML = ""; to.innerHTML = "";
+  UNITS[cat].forEach(function(u,i){
+    from.innerHTML += '<option value="'+i+'">'+u.n+'</option>';
+    to.innerHTML += '<option value="'+i+'">'+u.n+'</option>';
+  });
+  from.value = "0"; to.value = cat === "lungime" ? "1" : "1";
+}
+function convertTemp(v, fromIdx, toIdx){
+  var c;
+  if (fromIdx === 0) c = v; else if (fromIdx === 1) c = (v - 32) * 5/9; else c = v - 273.15;
+  if (toIdx === 0) return c; else if (toIdx === 1) return c * 9/5 + 32; else return c + 273.15;
+}
+function fmt(n){ return Math.abs(n) >= 1e9 || (n !== 0 && Math.abs(n) < 0.0001) ? n.toExponential(4) : n.toLocaleString("ro-RO", {maximumFractionDigits:6}); }
+function convert(){
+  var cat = document.getElementById("catSel").value;
+  var v = parseFloat(document.getElementById("valInput").value);
+  var fi = parseInt(document.getElementById("fromSel").value,10), ti = parseInt(document.getElementById("toSel").value,10);
+  var el = document.getElementById("resultEl");
+  if (!isFinite(v)){ el.textContent = "Introdu o valoare numerica."; return; }
+  var out;
+  if (cat === "temp") out = convertTemp(v, fi, ti);
+  else out = v * UNITS[cat][fi].f / UNITS[cat][ti].f;
+  el.textContent = fmt(v) + " " + unitName(fi) + " = " + fmt(out) + " " + unitName(ti);
+}
+document.getElementById("catSel").addEventListener("change", function(){ fillSelects(); convert(); });
+["fromSel","toSel","valInput"].forEach(function(id){
+  document.getElementById(id).addEventListener("input", convert);
+  document.getElementById(id).addEventListener("change", convert);
+});
+document.getElementById("btnSwap").onclick = function(){
+  var a = document.getElementById("fromSel").value, b = document.getElementById("toSel").value;
+  document.getElementById("fromSel").value = b; document.getElementById("toSel").value = a; convert();
+};
+fillSelects(); convert();
+</script>
+</body>
+</html>

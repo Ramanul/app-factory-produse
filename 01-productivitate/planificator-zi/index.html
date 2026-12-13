@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Blocuri orare pe zi, sortate automat, cu bifare si stergere.">
+<title>Planificator de Zi — blocuri orare</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #12172e; color: #eef0ff; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #9aa2d0; margin-top: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; align-items: end; }
+  label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 14px; }
+  input[type=time], input[type=text] { padding: 11px 14px; border-radius: 12px; border: 1px solid #3a4380; background: #141a36; color: #fff; }
+  input[type=text] { flex: 1; min-width: 200px; }
+  button { padding: 11px 18px; border-radius: 999px; border: 1px solid #3a4380; background: #232a55; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #6c5cff; border-color: #6c5cff; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; align-items: center; gap: 10px; background: #1a2040; border: 1px solid #2c3464; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+  .ora { font-weight: 800; color: #ffd166; font-family: ui-monospace, Consolas, monospace; min-width: 56px; }
+  li.done .titlu { text-decoration: line-through; color: #8a91c2; }
+  .spacer { flex: 1; }
+  .note { color: #ffb703; font-size: 13px; } a.back { color: #9aa2d0; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Planificator de Zi</h1>
+  <p class="sub">Adauga blocuri orare pentru azi. Se sorteaza automat dupa ora; bifeaza ce ai terminat.</p>
+  <div class="row">
+    <div><label for="timeInput">Ora</label><input type="time" id="timeInput" value="09:00"></div>
+    <div style="flex:1"><label for="titleInput">Ce faci</label><input type="text" id="titleInput" placeholder="Ex: Sedinta cu echipa"></div>
+    <button id="btnAdd" class="primary">Adauga bloc</button>
+  </div>
+  <p id="todayEl"></p>
+  <ul id="planList"></ul>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function load(){ try { var v=store.get("plan_v1"); return v?JSON.parse(v):[]; } catch(e){ return []; } }
+var blocks = load();
+function save(){ store.set("plan_v1", JSON.stringify(blocks)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function render(){
+  document.getElementById("todayEl").textContent = "Plan pentru " + new Date().toLocaleDateString("ro-RO", {weekday:"long", day:"numeric", month:"long"}) + " · " + blocks.length + " blocuri";
+  blocks.sort(function(a,b){ return a.time < b.time ? -1 : 1; });
+  var ul=document.getElementById("planList"); ul.innerHTML="";
+  blocks.forEach(function(b,i){
+    var li=document.createElement("li"); if(b.done) li.className="done";
+    var ora=document.createElement("span"); ora.className="ora"; ora.textContent=b.time;
+    var tit=document.createElement("span"); tit.className="titlu"; tit.textContent=b.title;
+    var spacer=document.createElement("span"); spacer.className="spacer";
+    var btn=document.createElement("button"); btn.textContent = b.done ? "Desfa" : "Gata";
+    btn.onclick=function(){ blocks[i].done=!blocks[i].done; save(); render(); };
+    var del=document.createElement("button"); del.textContent="Sterge";
+    del.onclick=function(){ blocks.splice(i,1); save(); render(); };
+    li.appendChild(ora); li.appendChild(tit); li.appendChild(spacer); li.appendChild(btn); li.appendChild(del);
+    ul.appendChild(li);
+  });
+  if(!blocks.length) ul.innerHTML="<li>Ziua e goala. Adauga primul bloc mai sus.</li>";
+}
+document.getElementById("btnAdd").onclick = function(){
+  var t=document.getElementById("timeInput").value, tit=document.getElementById("titleInput").value.trim();
+  if(!t || !tit){ alert("Alege o ora si scrie ce faci."); return; }
+  blocks.push({time:t, title:tit, done:false});
+  document.getElementById("titleInput").value="";
+  save(); render();
+};
+document.getElementById("titleInput").addEventListener("keydown", function(e){ if(e.key==="Enter") document.getElementById("btnAdd").click(); });
+render(); save();
+</script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Generator procedural determinist: orice cuvant devine o planeta intreaga — stea, atmosfera, continente, civilizatie si istorie. Aceeasi lume, mereu.">
+<title>SEED — o planeta intreaga dintr-un singur cuvant</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #05070f; color: #e8ecff; }
+  header, main { max-width: 1180px; margin: 0 auto; padding: 18px; }
+  header { padding-bottom: 2px; }
+  h1 { margin: 2px 0 4px; font-size: 30px; }
+  h1 .seedword { color: #7dd3fc; }
+  .sub { color: #9aa7d8; margin: 0 0 10px; max-width: 860px; line-height: 1.5; }
+  .panel { background: #0d1224; border: 1px solid #26315e; border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #a5b4ea; }
+  input[type=text] { padding: 12px 16px; border-radius: 999px; border: 1px solid #39498a; background: #0a0f22; color: #fff; font-size: 17px; min-width: 260px; }
+  button { padding: 11px 18px; border-radius: 999px; border: 1px solid #39498a; background: #1a2450; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #38bdf8; border-color: #38bdf8; color: #04222e; font-size: 16px; }
+  button.gold { background: #f59e0b; border-color: #f59e0b; color: #2a1500; }
+  .hero { display: grid; grid-template-columns: 1fr 430px; gap: 18px; align-items: start; }
+  @media (max-width: 960px) { .hero { grid-template-columns: 1fr; } }
+  canvas { width: 100%; border-radius: 18px; border: 1px solid #26315e; background: #04060d; }
+  #planetName { font-size: 34px; margin: 2px 0 4px; }
+  .tagline { color: #7dd3fc; font-weight: 700; margin-top: 0; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: #0a0f22; border: 1px solid #26315e; border-radius: 14px; padding: 11px; }
+  .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #7e8cc4; }
+  .stat .v { font-size: 18px; font-weight: 800; margin-top: 3px; }
+  .habitbar { height: 16px; background: #0a0f22; border: 1px solid #26315e; border-radius: 999px; overflow: hidden; }
+  #habitBarFill { height: 100%; width: 0%; background: linear-gradient(90deg,#ef4444,#f59e0b,#22c55e); transition: width .5s; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { background: #0a0f22; border: 1px solid #26315e; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  li .yr { color: #7dd3fc; font-weight: 800; }
+  .planet-item { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #msgEl { color: #7dd3fc; min-height: 20px; }
+  .note { color: #8a97c8; font-size: 13px; } a.back { color: #9aa7d8; }
+  .kv { color: #c2cdf5; line-height: 1.55; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>SEED <span class="seedword">— o planetă dintr-un cuvânt</span></h1>
+  <p class="sub">Scrie orice cuvânt, număr sau nume. Același seed generează mereu aceeași planetă: stea, orbită, atmosferă, continente desenate procedural, resurse și — dacă e locuibilă — o civilizație cu istoria ei. Nu există două lumi la fel.</p>
+</header>
+<main>
+  <div class="panel">
+    <div class="row">
+      <div><label for="seedInput">Cuvantul-seed</label><input type="text" id="seedInput" value="Andromeda"></div>
+      <button id="btnGenerate" class="primary">Genereaza planeta</button>
+      <button id="btnRandom">🎲 Seed aleator</button>
+      <button id="btnSave" class="gold">Salveaza in colectie</button>
+      <button id="btnPng">Descarca PNG</button>
+      <button id="btnCopyData">Copiaza fisa planetei</button>
+    </div>
+    <p id="msgEl"></p>
+    <p class="note">Determinist: dacă generezi din nou „Andromeda" mâine, primești exact aceeași lume.</p>
+  </div>
+
+  <div class="hero">
+    <div>
+      <canvas id="planetCanvas" width="640" height="640"></canvas>
+    </div>
+    <div>
+      <h2 id="planetName">—</h2>
+      <p class="tagline" id="planetTagline">—</p>
+      <div class="stats">
+        <div class="stat"><div class="k">Stea</div><div class="v" id="stStar">—</div></div>
+        <div class="stat"><div class="k">Orbita</div><div class="v" id="stOrbit">—</div></div>
+        <div class="stat"><div class="k">Raza</div><div class="v" id="stRadius">—</div></div>
+        <div class="stat"><div class="k">Gravitatie</div><div class="v" id="stGravity">—</div></div>
+        <div class="stat"><div class="k">Temperatura medie</div><div class="v" id="stTemp">—</div></div>
+        <div class="stat"><div class="k">Zi / An</div><div class="v" id="stDayYear">—</div></div>
+        <div class="stat"><div class="k">Luni</div><div class="v" id="stMoons">—</div></div>
+        <div class="stat"><div class="k">Inclinare axa</div><div class="v" id="stTilt">—</div></div>
+        <div class="stat"><div class="k">Varsta lumii</div><div class="v" id="stAge">—</div></div>
+      </div>
+      <p><b>Indice de locuibilitate: <span id="habitScore">—</span>/100</b></p>
+      <div class="habitbar"><div id="habitBarFill"></div></div>
+      <p class="kv" id="habitVerdict">—</p>
+      <p class="kv" id="atmoInfo">—</p>
+      <p class="kv" id="biomeInfo">—</p>
+      <p class="kv" id="resourceInfo">—</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">Istoria lumii — <span id="civName">—</span></h3>
+    <p class="kv" id="civInfo">—</p>
+    <ul id="historyList"></ul>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">Colectia ta de lumi (<span id="colCount">0</span>)</h3>
+    <div id="collectionList"><p class="note">Nicio lume salvată încă. Generează una și apasă „Salvează în colecție".</p></div>
+  </div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — colectia ramane doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function hashSeed(str){
+  var h1 = 2166136261, h2 = 5381;
+  for (var i=0;i<str.length;i++){
+    var c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619);
+    h2 = ((h2 << 5) + h2) ^ c;
+  }
+  return (h1 ^ h2) >>> 0;
+}
+function mulberry32(a){
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+var SYL_A = ["Ke","Ve","Tha","Or","Mi","Sa","Lu","An","Ze","Py","Nu","Ka","Io","El","Ra","Sy","Vo","Ari","Bel","Cor"];
+var SYL_B = ["ra","lon","mir","tha","ndor","xis","pho","gia","rus","mia","tos","rel","vos","nia","der","gon","sya","plo"];
+var SYL_C = ["s","n","r","th","os","ia","um","ix","on","","us","es"];
+var STARS = [
+  {n:"Pitică roșie", t:3200, lum:0.03, w:0.34, col:"#fca5a5"},
+  {n:"Portocalie", t:4500, lum:0.45, w:0.30, col:"#fdba74"},
+  {n:"Galbenă (tip Soare)", t:5800, lum:1.0, w:0.26, col:"#fde68a"},
+  {n:"Albă-albăstruie", t:8500, lum:6.0, w:0.08, col:"#bfdbfe"},
+  {n:"Gigantă albastră", t:14000, lum:60.0, w:0.02, col:"#93c5fd"}
+];
+var ATMOS = [
+  {n:"Respirabilă (N₂ + O₂)", habit:0.95},
+  {n:"Subțire, cu CO₂", habit:0.45},
+  {n:"Densă de CO₂ (efect de seră)", habit:0.25},
+  {n:"Primordială (H₂ / heliu)", habit:0.08},
+  {n:"Aproape vid", habit:0.03}
+];
+var RESOURCES = ["Fier","Cupru","Siliciu","Apă subterană","Metale rare","Gaze naturale","Cărbune","Uranium rar","Potasiu","Aur aluvionar","Litiiu","Heliu-3 (regolit)"];
+var TECH = ["Tribală migratoare","Agricolă timpurie","Societate agricolă stabilă","Industrială","Digitală","Pre-stelară"];
+var GEO_EVENTS = [
+  "Cratere mari din coliziuni antice au sculptat scoarța planetei.",
+  "O eră de vulcanism intens a rescris continentele.",
+  "Ghețari continentali au acoperit emisfera nordică timp de milioane de ani.",
+  "Un ocean global s-a format și s-a retras de câteva ori.",
+  "Furtuni solare puternice au erodat atmosfera planetei.",
+  "O lună s-a format târziu, din resturile unei coliziuni gigantice."
+];
+var CIV_EVENTS = [
+  "Primele așezări permanente apar lângă apă dulce.",
+  "Metalurgia timpurie schimbă uneltele și armele.",
+  "O limbă comună unește triburile văilor.",
+  "Primele orașe fortificate se ridică pe dealuri.",
+  "Navigația pe oceane deschide continente noi.",
+  "Tiparul scrie istoria: primele cronici supraviețuiesc.",
+  "Mașina cu aburi transformă munca și orașele.",
+  "Electricitatea aprinde nopțile planetei.",
+  "Rețelele digitale conectează continentele în câteva secunde.",
+  "Primul observator orbital măsoară planeta din cer."
+];
+function pick(rng, arr){ return arr[Math.floor(rng()*arr.length)]; }
+function pickWeighted(rng, arr){
+  var r=rng(), acc=0;
+  for (var i=0;i<arr.length;i++){ acc+=arr[i].w; if(r<=acc) return arr[i]; }
+  return arr[arr.length-1];
+}
+function genName(rng){
+  var parts = 2 + Math.floor(rng()*2);
+  var name = pick(rng, SYL_A);
+  for (var i=0;i<parts;i++) name += pick(rng, SYL_B);
+  if (rng()<0.6) name += pick(rng, SYL_C);
+  return name;
+}
+function gaussScore(x, ideal, spread){
+  var v = Math.exp(-((x-ideal)*(x-ideal))/(2*spread*spread));
+  return Math.max(0, Math.min(1, v));
+}
+function generate(seedStr){
+  var rng = mulberry32(hashSeed(seedStr));
+  var star = pickWeighted(rng, STARS);
+  var orbitAU = Math.round((0.35 + rng()*2.1)*100)/100;
+  var radiusKm = Math.round(2600 + rng()*9400);
+  var density = Math.round((3.6 + rng()*3.0)*10)/10;
+  var gravity = Math.round((radiusKm/6371)*(density/5.51)*100)/100;
+  var dayHours = Math.round((6 + rng()*42)*10)/10;
+  var yearDays = Math.round(90 + rng()*620);
+  var tilt = Math.round(rng()*35);
+  var moons = rng()<0.25 ? 0 : (rng()<0.55 ? 1 : (rng()<0.8 ? 2 : 3+Math.floor(rng()*2)));
+  var ageGa = Math.round((0.6 + rng()*4.2)*10)/10;
+  var eqTemp = 278 * Math.sqrt(star.lum) / Math.sqrt(orbitAU);
+  var greenhouse = Math.round(rng()*70);
+  var tempK = Math.round(eqTemp + greenhouse);
+  var atmo = pick(rng, ATMOS);
+  var water = Math.round(Math.max(2, Math.min(95, 62 - Math.abs(tempK-290)*0.35 + (rng()*30-15))));
+  var tempScore = gaussScore(tempK, 288, 45);
+  var gravScore = gaussScore(gravity, 1.0, 0.45);
+  var atmoScore = atmo.habit * (0.5 + 0.5*gaussScore(radiusKm, 6400, 4200));
+  var habit = Math.round(100*(0.45*tempScore + 0.25*gravScore + 0.30*atmoScore));
+  var name = genName(rng);
+  var taglines = [
+    "Nicio hartă nu aduce cu adevărul.", "Cerul de aici nu seamănă cu niciun pământ cunoscut.",
+    "O lume întreagă, închisă într-un singur cuvânt.", "Dacă ajungi aici, ligile nu se mai măsoară în kilometri.",
+    "Lumea pe care nimeni nu a văzut-o încă."
+  ];
+  var res = RESOURCES.slice();
+  for (var i=res.length-1;i>0;i--){ var j=Math.floor(rng()*(i+1)); var t=res[i]; res[i]=res[j]; res[j]=t; }
+  var resources = res.slice(0, 3+Math.floor(rng()*3));
+  var ice = Math.max(0, Math.round(25 - (tempK-250)*0.22));
+  var forest = Math.round(Math.max(0, Math.min(60, water*0.6 - Math.abs(tempK-295)*0.25)));
+  var desert = Math.round(Math.max(0, 100 - water - ice - forest));
+  var civ = null;
+  if (habit>=42){
+    var techIdx = Math.min(TECH.length-1, Math.floor((habit-42)/12) + Math.floor(rng()*2));
+    civ = {
+      name: genName(rng),
+      stage: TECH[Math.max(0,techIdx)],
+      population: Math.max(2, Math.round(habit*habit*rng()*0.09)),
+      trait: pick(rng, ["Navigator îndrăzneți","Arhitecți ai@csărilor subterane","Poeti ai cerurilor","Inginerii mareelor","Colecționari de stele"])
+    };
+  }
+  var history = [];
+  var year = 0;
+  var n = 6 + Math.floor(rng()*3);
+  for (var k=0;k<n;k++){
+    year = Math.round(year + rng()*rng()*900 + 40);
+    var txt = civ ? pick(rng, CIV_EVENTS) : pick(rng, GEO_EVENTS);
+    history.push({yr:year, txt:(civ ? "[Civilizație] " : "[Geologic] ") + txt});
+  }
+  return {
+    seed:seedStr, name:name, tagline:pick(rng, taglines),
+    star:star, orbitAU:orbitAU, radiusKm:radiusKm, density:density, gravity:gravity,
+    dayHours:dayHours, yearDays:yearDays, tilt:tilt, moons:moons, ageGa:ageGa,
+    tempK:tempK, water:water, atmo:atmo, habit:habit, resources:resources,
+    biomes:{ice:ice, forest:forest, desert:desert, ocean:water}, civ:civ, history:history
+  };
+}
+var current = null;
+function paletteFor(p){
+  if (p.tempK>430) return {ocean:"#7c2d12", land:"#431407", land2:"#9a3412", ice:"#fdba74"};
+  if (p.tempK>340) return {ocean:"#0c4a6e", land:"#b45309", land2:"#92400e", ice:"#fef3c7"};
+  if (p.tempK>=270) return {ocean:"#0369a1", land:"#15803d", land2:"#65a30d", ice:"#f8fafc"};
+  return {ocean:"#155e75", land:"#475569", land2:"#64748b", ice:"#f1f5f9"};
+}
+function drawPlanet(p){
+  var c=document.getElementById("planetCanvas"), ctx=c.getContext("2d");
+  var W=c.width, H=c.height;
+  var rng=mulberry32(hashSeed(p.seed+":sky"));
+  ctx.fillStyle="#04060d"; ctx.fillRect(0,0,W,H);
+  for (var i=0;i<220;i++){
+    ctx.fillStyle="rgba(255,255,255,"+(0.25+rng()*0.75)+")";
+    var s=rng()<0.92?1:2;
+    ctx.fillRect(rng()*W, rng()*H, s, s);
+  }
+  var cx=W/2, cy=H/2, R=210;
+  var pal=paletteFor(p);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.clip();
+  var g=ctx.createRadialGradient(cx-R*0.4,cy-R*0.4,R*0.1,cx,cy,R*1.15);
+  g.addColorStop(0,pal.ocean); g.addColorStop(1,"#020617");
+  ctx.fillStyle=g; ctx.fillRect(cx-R,cy-R,R*2,R*2);
+  var blobs=Math.round(6+p.water/6);
+  for (var b=0;b<blobs;b++){
+    var ang=rng()*Math.PI*2, dist=rng()*R*0.78;
+    var bx=cx+Math.cos(ang)*dist, by=cy+Math.sin(ang)*dist*0.92;
+    var n=5+Math.floor(rng()*6);
+    for (var q=0;q<n;q++){
+      var r=14+rng()*38;
+      ctx.fillStyle = rng()<0.5 ? pal.land : pal.land2;
+      ctx.beginPath();
+      ctx.arc(bx+(rng()-0.5)*56, by+(rng()-0.5)*44, r, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle=pal.ice;
+  ctx.fillRect(cx-R, cy-R, R*2, R*(p.tempK<260?0.16:0.07));
+  ctx.fillRect(cx-R, cy+R-R*(p.tempK<260?0.13:0.05), R*2, R*0.13);
+  var shade=ctx.createRadialGradient(cx-R*0.55,cy-R*0.45,R*0.2,cx,cy,R*1.3);
+  shade.addColorStop(0,"rgba(0,0,0,0)");
+  shade.addColorStop(0.72,"rgba(0,0,0,0.12)");
+  shade.addColorStop(1,"rgba(0,0,0,0.72)");
+  ctx.fillStyle=shade; ctx.fillRect(cx-R,cy-R,R*2,R*2);
+  ctx.restore();
+  ctx.strokeStyle="rgba(191,219,254,0.55)"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle="rgba(147,197,253,0.28)"; ctx.lineWidth=7;
+  ctx.beginPath(); ctx.arc(cx,cy,R+8,0,Math.PI*2); ctx.stroke();
+  for (var m=0;m<p.moons;m++){
+    var ma=rng()*Math.PI*2, md=R+70+rng()*70;
+    ctx.fillStyle="#cbd5e1";
+    ctx.beginPath(); ctx.arc(cx+Math.cos(ma)*md, cy+Math.sin(ma)*md*0.55, 8+rng()*9, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle=pal.ice;
+  ctx.font="700 15px system-ui, Arial, sans-serif"; ctx.textAlign="left";
+  ctx.fillText(p.star.col==="#fde68a"?"☀":"✦", 18, 30);
+}
+function verdictFor(p){
+  if (p.habit>=75) return "Un candidat serios pentru colonizare: temperatură, gravitație și aer în zona locuibilă.";
+  if (p.habit>=55) return "Poate fi locuită cu tehnologie potrivită — costisitor, dar posibil.";
+  if (p.habit>=42) return "Mediul permite forme de viață, dar oamenii ar avea nevoie de adăposturi presurizate.";
+  if (p.habit>=25) return "O lume inospitalieră pentru om; sonde și roboți, da. Așezări, improbabil.";
+  return "Lume moartă pentru viață cunoscută — frumoasă doar de la distanță.";
+}
+function renderPlanet(p){
+  document.getElementById("planetName").textContent=p.name;
+  document.getElementById("planetTagline").textContent="„"+p.tagline+"” — seed: "+p.seed;
+  document.getElementById("stStar").textContent=p.star.n+" · "+p.star.t+" K";
+  document.getElementById("stOrbit").textContent=p.orbitAU+" UA";
+  document.getElementById("stRadius").textContent=p.radiusKm.toLocaleString("ro-RO")+" km";
+  document.getElementById("stGravity").textContent=String(p.gravity).replace(".",",")+" g";
+  document.getElementById("stTemp").textContent=Math.round(p.tempK-273)+" °C";
+  document.getElementById("stDayYear").textContent=String(p.dayHours).replace(".",",")+" h / "+p.yearDays+" zile";
+  document.getElementById("stMoons").textContent=p.moons;
+  document.getElementById("stTilt").textContent=p.tilt+"°";
+  document.getElementById("stAge").textContent=String(p.ageGa).replace(".",",")+" mld. ani";
+  document.getElementById("habitScore").textContent=p.habit;
+  document.getElementById("habitBarFill").style.width=p.habit+"%";
+  document.getElementById("habitVerdict").textContent=verdictFor(p);
+  document.getElementById("atmoInfo").innerHTML="<b>Atmosfera:</b> "+p.atmo.n+" · <b>Acoperire oceane:</b> "+p.water+"%";
+  document.getElementById("biomeInfo").innerHTML="<b>Biomuri:</b> ocean "+p.biomes.ocean+"% · păduri "+p.biomes.forest+"% · deșert "+p.biomes.desert+"% · gheață "+p.biomes.ice+"%";
+  document.getElementById("resourceInfo").innerHTML="<b>Resurse:</b> "+p.resources.join(", ");
+  document.getElementById("civName").textContent = p.civ ? p.civ.name : "(fără civilizație)";
+  document.getElementById("civInfo").innerHTML = p.civ
+    ? "<b>Etapa:</b> "+p.civ.stage+" · <b>Populație estimată:</b> "+p.civ.population.toLocaleString("ro-RO")+" milioane · <b>Trăsătură:</b> "+p.civ.trait
+    : "Planeta nu a dezvoltat viață inteligentă. Istoria ei este scrisă în roci, nu în cronici.";
+  var ul=document.getElementById("historyList"); ul.innerHTML="";
+  p.history.forEach(function(h){
+    var li=document.createElement("li");
+    li.innerHTML='<span class="yr"></span> <span></span>';
+    li.querySelector(".yr").textContent="+"+h.yr.toLocaleString("ro-RO")+" ani";
+    li.querySelectorAll("span")[1].textContent=h.txt;
+    ul.appendChild(li);
+  });
+  drawPlanet(p);
+}
+function loadCollection(){ try { var v=store.get("seed_planets"); return v?JSON.parse(v):[]; } catch(e){ return []; } }
+var collection = loadCollection();
+function saveCollection(){ store.set("seed_planets", JSON.stringify(collection)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function renderCollection(){
+  document.getElementById("colCount").textContent=collection.length;
+  var box=document.getElementById("collectionList"); box.innerHTML="";
+  collection.forEach(function(p, idx){
+    var d=document.createElement("div"); d.className="planet-item";
+    d.style.cssText="background:#0a0f22;border:1px solid #26315e;border-radius:12px;padding:10px 12px;margin-bottom:8px";
+    var left=document.createElement("span");
+    left.textContent=p.name+" · seed „"+p.seed+"” · locuibilitate "+p.habit+"/100";
+    var acts=document.createElement("span");
+    var open=document.createElement("button"); open.textContent="Deschide"; open.style.padding="6px 12px";
+    open.onclick=function(){ current=p; document.getElementById("seedInput").value=p.seed; renderPlanet(p); };
+    var del=document.createElement("button"); del.textContent="Sterge"; del.className="danger"; del.style.padding="6px 12px";
+    del.onclick=function(){ collection.splice(idx,1); saveCollection(); renderCollection(); };
+    acts.appendChild(open); acts.appendChild(document.createTextNode(" ")); acts.appendChild(del);
+    d.appendChild(left); d.appendChild(acts); box.appendChild(d);
+  });
+  if(!collection.length) box.innerHTML="<p class='note'>Nicio lume salvată încă. Generează una și apasă „Salvează în colecție”.</p>";
+}
+function msg(t){ document.getElementById("msgEl").textContent=t; }
+function summaryText(p){
+  return p.name+" (seed: "+p.seed+") — stea "+p.star.n+", "+p.orbitAU+" UA, "+p.radiusKm+" km rază, "+Math.round(p.tempK-273)+" °C, gravitație "+p.gravity+" g, "+p.moons+" luni. Locuibilitate: "+p.habit+"/100. Atmosferă: "+p.atmo.n+". Resurse: "+p.resources.join(", ")+".";
+}
+document.getElementById("btnGenerate").onclick=function(){
+  var s=document.getElementById("seedInput").value.trim();
+  if(!s){ msg("Scrie un cuvant-seed (oricare)."); return; }
+  current=generate(s); renderPlanet(current); msg("Lumea "+current.name+" a fost generată din seed-ul „"+s+"”.");
+};
+document.getElementById("seedInput").addEventListener("keydown", function(e){ if(e.key==="Enter") document.getElementById("btnGenerate").click(); });
+document.getElementById("btnRandom").onclick=function(){
+  var words=["Andromeda","Nocturna","Kehra","vitamine","42","orice-cuvant","lunea-viitoare","zero-gravitatie","ultima-frontiera","marea-tacere"];
+  var w=pick(Math.random, words)+"-"+Math.floor(Math.random()*9999);
+  document.getElementById("seedInput").value=w;
+  current=generate(w); renderPlanet(current); msg("Seed aleator: "+w);
+};
+document.getElementById("btnSave").onclick=function(){
+  if(!current) return;
+  if(collection.some(function(x){return x.seed===current.seed;})){ msg("„"+current.seed+"” este deja în colecție."); return; }
+  collection.push(current); saveCollection(); renderCollection(); msg(current.name+" a fost salvată în colecție.");
+};
+document.getElementById("btnPng").onclick=function(){
+  var a=document.createElement("a");
+  a.href=document.getElementById("planetCanvas").toDataURL("image/png");
+  a.download="planeta-"+current.name.toLowerCase()+".png"; a.click();
+};
+document.getElementById("btnCopyData").onclick=function(){
+  var txt=summaryText(current);
+  function done(){ msg("Fișa planetei a fost copiată — lipește-o oriunde."); }
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){ msg(txt); });
+  else msg(txt);
+};
+current=generate(document.getElementById("seedInput").value.trim()||"Andromeda");
+renderPlanet(current); renderCollection(); saveCollection();
+</script>
+</body>
+</html>

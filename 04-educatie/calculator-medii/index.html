@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Media ponderata a notelor, cu ponderi per lucrare si verdict.">
+<title>Calculator Medii Scolare — media ponderata</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #1e1033; color: #f3efff; }
+  main { max-width: 740px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #c4b5fd; margin-top: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; align-items: end; }
+  label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 14px; }
+  input[type=text], input[type=number] { padding: 11px 12px; border-radius: 10px; border: 1px solid #452a7a; background: #2a1850; color: #fff; }
+  input[type=text] { flex: 2; min-width: 160px; } input[type=number] { width: 110px; }
+  button { padding: 11px 18px; border-radius: 999px; border: 1px solid #452a7a; background: #2a1850; color: #fff; font-weight: 700; cursor: pointer; }
+  button.primary { background: #8b5cf6; border-color: #8b5cf6; }
+  .avg { background: #2a1850; border: 2px solid #8b5cf6; border-radius: 18px; padding: 18px; text-align: center; margin: 16px 0; }
+  .avg b { font-size: 38px; display: block; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; gap: 8px; background: #2a1850; border: 1px solid #452a7a; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; flex-wrap: wrap; }
+  .note { color: #fbbf24; font-size: 13px; } a.back { color: #c4b5fd; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Calculator de Medii</h1>
+  <p class="sub">Adauga materii cu note si ponderi (ex: teza conteaza dublu = pondere 2). Media ponderata se calculeaza instant.</p>
+  <div class="row">
+    <input type="text" id="subjInput" placeholder="Materie / lucrare (ex: Matematica — teza)" aria-label="Materie / lucrare">
+    <input type="number" id="gradeInput" placeholder="Nota" min="1" max="10" step="0.5" aria-label="Nota">
+    <input type="number" id="weightInput" placeholder="Pondere" min="0.1" step="0.1" value="1" aria-label="Pondere">
+    <button id="btnAdd" class="primary">Adauga</button>
+  </div>
+  <div class="avg">Media ponderata<b id="avgEl">—</b><span id="verdictEl"></span></div>
+  <ul id="gradeList"></ul>
+  <div class="row"><button id="btnClear">Sterge tot</button></div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function load(){ try { var v=store.get("medii_v1"); return v?JSON.parse(v):seed(); } catch(e){ return seed(); } }
+function seed(){ return [{name:"Matematica (exemplu)", grade:8, weight:1},{name:"Limba romana (exemplu)", grade:9, weight:2}]; }
+var items = load();
+function save(){ store.set("medii_v1", JSON.stringify(items)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function render(){
+  var sum=0, wsum=0;
+  items.forEach(function(it){ sum += it.grade*it.weight; wsum += it.weight; });
+  var avg = wsum ? sum/wsum : 0;
+  document.getElementById("avgEl").textContent = wsum ? avg.toFixed(2).replace(".",",") : "—";
+  document.getElementById("verdictEl").textContent = wsum ? (avg>=9 ? "Excelent — nivel de top." : avg>=7 ? "Bine — peste media clasei." : avg>=5 ? "Suficient — se poate imbunatati." : "Sub 5 — concentreaza-te pe recuperare.") : "Adauga cel putin o nota.";
+  var ul=document.getElementById("gradeList"); ul.innerHTML="";
+  items.forEach(function(it,i){
+    var li=document.createElement("li");
+    var left=document.createElement("span");
+    left.textContent = it.name + " · nota " + String(it.grade).replace(".",",") + " · pondere " + it.weight;
+    var del=document.createElement("button"); del.textContent="Sterge";
+    del.onclick=function(){ items.splice(i,1); save(); render(); };
+    li.appendChild(left); li.appendChild(del); ul.appendChild(li);
+  });
+  if(!items.length) ul.innerHTML="<li>Nicio nota. Adauga prima intrare mai sus.</li>";
+}
+document.getElementById("btnAdd").onclick = function(){
+  var name=document.getElementById("subjInput").value.trim();
+  var grade=parseFloat(document.getElementById("gradeInput").value);
+  var w=parseFloat(document.getElementById("weightInput").value);
+  if(!name || !isFinite(grade) || grade<1 || grade>10){ alert("Scrie materia si o nota intre 1 si 10."); return; }
+  if(!isFinite(w) || w<=0) w=1;
+  items.push({name:name, grade:grade, weight:w});
+  document.getElementById("subjInput").value=""; document.getElementById("gradeInput").value="";
+  save(); render();
+};
+document.getElementById("btnClear").onclick = function(){ if(confirm("Stergi toate notele?")){ items=[]; save(); render(); } };
+render(); save();
+</script>
+</body>
+</html>

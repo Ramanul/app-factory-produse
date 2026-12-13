@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Analiza text (cuvinte, propozitii, timp de citire), transformari rapide si formatare JSON.">
+<title>Text Utilitar — analiza si transformari text</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #17130f; color: #fdf6ec; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #d6b48a; margin-top: 0; }
+  textarea { width: 100%; min-height: 170px; padding: 12px; border-radius: 14px; border: 1px solid #54402a; background: #231b12; color: #fff; font-size: 16px; }
+  textarea.small { min-height: 90px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  .stat { background: #231b12; border: 1px solid #54402a; border-radius: 14px; padding: 10px 14px; }
+  .stat b { display: block; font-size: 20px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #54402a; background: #322416; color: #fff; cursor: pointer; font-weight: 600; }
+  button.primary { background: #f59e0b; border-color: #f59e0b; color: #241300; }
+  pre { background: #231b12; border: 1px solid #54402a; border-radius: 14px; padding: 12px; overflow-x: auto; white-space: pre-wrap; }
+  #msgEl { color: #fbbf24; min-height: 20px; }
+  a.back { color: #d6b48a; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Text Utilitar</h1>
+  <p class="sub">Lipește un text si vezi imediat analiza lui; transforma-l cu un click; formateaza JSON cu validare imediata.</p>
+  <textarea id="textInput" placeholder="Lipește sau scrie textul aici..." aria-label="Lipește sau scrie textul aici..."></textarea>
+  <div class="stats">
+    <div class="stat"><b id="wcEl">0</b> cuvinte</div>
+    <div class="stat"><b id="ccEl">0</b> caractere</div>
+    <div class="stat"><b id="ccNoSpaceEl">0</b> fara spatii</div>
+    <div class="stat"><b id="sentencesEl">0</b> propozitii</div>
+    <div class="stat"><b id="readingEl">0 min</b> timp citire</div>
+  </div>
+  <div class="row">
+    <button id="btnUpper">MAJUSCULE</button>
+    <button id="btnLower">minuscule</button>
+    <button id="btnTitle">Capitalizeaza Titluri</button>
+    <button id="btnCopy" class="primary">Copiaza textul</button>
+  </div>
+  <p id="msgEl"></p>
+  <h3>Formatare JSON</h3>
+  <textarea id="jsonInput" class="small" placeholder='{"cheie":"valoare"}' aria-label="json Input"></textarea>
+  <div class="row"><button id="btnJson" class="primary">Formateaza JSON</button></div>
+  <pre id="jsonOut">Rezultatul formatarii apare aici.</pre>
+</main>
+<script>
+function msg(t){ document.getElementById("msgEl").textContent = t; }
+function analyze(){
+  var t = document.getElementById("textInput").value;
+  var words = t.trim() ? t.trim().split(/\s+/).filter(Boolean) : [];
+  document.getElementById("wcEl").textContent = words.length;
+  document.getElementById("ccEl").textContent = t.length;
+  document.getElementById("ccNoSpaceEl").textContent = t.replace(/\s/g, "").length;
+  var sent = (t.match(/[.!?]+/g) || []).length;
+  document.getElementById("sentencesEl").textContent = sent;
+  var mins = words.length / 200;
+  document.getElementById("readingEl").textContent = mins < 1 ? "< 1 min" : mins.toFixed(1).replace(".", ",") + " min";
+}
+document.getElementById("textInput").addEventListener("input", analyze);
+function setText(v){ document.getElementById("textInput").value = v; analyze(); }
+document.getElementById("btnUpper").onclick = function(){ setText(document.getElementById("textInput").value.toUpperCase()); };
+document.getElementById("btnLower").onclick = function(){ setText(document.getElementById("textInput").value.toLowerCase()); };
+document.getElementById("btnTitle").onclick = function(){
+  setText(document.getElementById("textInput").value.toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }));
+};
+document.getElementById("btnCopy").onclick = function(){
+  var ta = document.getElementById("textInput"); ta.select();
+  var done = function(){ msg("Text copiat in clipboard."); };
+  function fallback(){ try { document.execCommand("copy"); done(); } catch(e){ msg("Copierea a esuat — selecteaza manual si copiaza cu Ctrl+C."); } }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value).then(done, fallback);
+  } else fallback();
+};
+document.getElementById("btnJson").onclick = function(){
+  var raw = document.getElementById("jsonInput").value;
+  try {
+    document.getElementById("jsonOut").textContent = JSON.stringify(JSON.parse(raw), null, 2);
+    msg("JSON valid.");
+  } catch(e) {
+    document.getElementById("jsonOut").textContent = "Eroare JSON: " + e.message;
+    msg("JSON invalid — vezi eroarea de mai sus.");
+  }
+};
+analyze();
+</script>
+</body>
+</html>

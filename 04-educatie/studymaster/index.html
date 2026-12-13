@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Repetare spatiata SM-2: pachete, coada zilnica, intervale adaptive, statistici si import/export JSON.">
+<title>StudyMaster — repetare spatiata SM-2</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #170f2e; color: #f3efff; }
+  header, main { max-width: 960px; margin: 0 auto; padding: 18px; }
+  header { padding-bottom: 2px; }
+  h1 { margin: 2px 0 4px; font-size: 27px; } .sub { color: #c4b5fd; margin: 0 0 8px; }
+  .panel { background: #221645; border: 1px solid #3d2a75; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #c9bcf5; }
+  input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #4c368f; background: #1a1138; color: #fff; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #4c368f; background: #2e1f5e; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #8b5cf6; border-color: #8b5cf6; }
+  button.danger { background: #3d1a24; border-color: #7a2a3d; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cardstat { flex: 1; min-width: 140px; background: #1a1138; border: 1px solid #3d2a75; border-radius: 14px; padding: 12px; }
+  .cardstat b { font-size: 22px; display: block; }
+  #studyCard { background: #1a1138; border: 2px solid #8b5cf6; border-radius: 20px; padding: 34px 22px; text-align: center; cursor: pointer; min-height: 190px; display: flex; flex-direction: column; justify-content: center; }
+  #studySide { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #c4b5fd; margin-bottom: 10px; }
+  #studyText { font-size: 25px; font-weight: 700; line-height: 1.45; }
+  .grades { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+  .g0 { background: #7f1d1d !important; border-color: #ef4444 !important; }
+  .g2 { background: #713f12 !important; border-color: #f59e0b !important; }
+  .g4 { background: #166534 !important; border-color: #22c55e !important; }
+  .g5 { background: #1e3a8a !important; border-color: #60a5fa !important; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; gap: 8px; align-items: center; background: #1a1138; border: 1px solid #3d2a75; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .meta { color: #a78bfa; font-size: 13px; }
+  .note { color: #fbbf24; font-size: 13px; } a.back { color: #c4b5fd; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>StudyMaster</h1>
+  <p class="sub">Repetare spatiata dupa algoritmul SM-2: cardurile dificile revin mai des, cele usoare se raresc. Noteaza-te sincer: Din nou / Greu / Bine / Usor.</p>
+</header>
+<main>
+  <div class="panel cards">
+    <div class="cardstat">De repetat azi<b id="dueCount">0</b></div>
+    <div class="cardstat">Carduri totale<b id="totalCards">0</b></div>
+    <div class="cardstat">Stapanite (interval ≥21 zile)<b id="masteredCount">0</b></div>
+    <div class="cardstat">Usurinta medie<b id="avgEase">—</b></div>
+  </div>
+  <div class="panel">
+    <div id="studyCard">
+      <div id="studySide">Card</div>
+      <div id="studyText">—</div>
+    </div>
+    <div class="grades">
+      <button class="grade g0" data-g="0">Din nou (0)</button>
+      <button class="grade g2" data-g="2">Greu (2)</button>
+      <button class="grade g4" data-g="4">Bine (4)</button>
+      <button class="grade g5" data-g="5">Usor (5)</button>
+    </div>
+    <p id="studyMsg" style="text-align:center;color:#c4b5fd"></p>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <div><label for="deckTextInput">Pachet (deck)</label><input type="text" id="deckTextInput" placeholder="Ex: Geografie"></div>
+      <div style="flex:2"><label for="frontInput">Fata cardului (intrebare)</label><input type="text" id="frontInput" placeholder="Ex: Capitala Australiei?" style="width:100%"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div style="flex:2"><label for="backInput">Verso (raspuns)</label><input type="text" id="backInput" placeholder="Ex: Canberra" style="width:100%"></div>
+      <button id="btnAddCard" class="primary">Adauga card</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div><label for="deckFilter">Filtru pachet</label><select id="deckFilter"></select></div>
+      <button id="btnExport">Export JSON</button>
+      <label>Import JSON <input type="file" id="importFile" accept=".json" aria-label="import File"></label>
+      <button id="btnDemo" class="danger">Reseteaza demo</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:2px">Cardurile tale</h3>
+    <ul id="cardList"></ul>
+  </div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function iso(d){ return d.toISOString().slice(0,10); }
+function addDays(n){ var d=new Date(); d.setDate(d.getDate()+n); return iso(d); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function seed(){
+  var t=iso(new Date());
+  return { cards:[
+    {id:uid(),deck:"Geografie",front:"Capitala Australiei?",back:"Canberra",reps:0,interval:0,ease:2.5,due:t},
+    {id:uid(),deck:"Geografie",front:"Capitala Canadei?",back:"Ottawa",reps:0,interval:0,ease:2.5,due:t},
+    {id:uid(),deck:"Geografie",front:"Cel mai mare ocean?",back:"Pacificul",reps:2,interval:6,ease:2.6,due:t},
+    {id:uid(),deck:"Istorie",front:"Anul Marii Uniri?",back:"1918",reps:3,interval:21,ease:2.4,due:addDays(9)},
+    {id:uid(),deck:"Stiinte",front:"Formula chimica a apei?",back:"H2O",reps:1,interval:1,ease:2.5,due:addDays(-1)},
+    {id:uid(),deck:"Stiinte",front:"Organul care produce insulina?",back:"Pancreasul",reps:0,interval:0,ease:2.5,due:t}
+  ]};
+}
+function load(){ try { var v=store.get("studym_v1"); return v?JSON.parse(v):seed(); } catch(e){ return seed(); } }
+var S = load();
+if(!S.cards) S = seed();
+function save(){ store.set("studym_v1", JSON.stringify(S)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+var currentId=null, flipped=false;
+function dueCards(){
+  var filter=document.getElementById("deckFilter").value||"toate";
+  var today=iso(new Date());
+  return S.cards.filter(function(c){ return c.due<=today && (filter==="toate"||c.deck===filter); })
+    .sort(function(a,b){ return a.due<b.due?-1:1; });
+}
+function pickCurrent(){
+  var q=dueCards();
+  if(currentId && q.some(function(c){return c.id===currentId;})) return;
+  currentId = q.length ? q[0].id : null;
+  flipped=false;
+}
+function currentCard(){ return S.cards.filter(function(c){return c.id===currentId;})[0]||null; }
+function showStudy(){
+  pickCurrent();
+  var c=currentCard();
+  var side=document.getElementById("studySide"), txt=document.getElementById("studyText"), msg=document.getElementById("studyMsg");
+  if(!c){
+    side.textContent="Gata pe azi";
+    txt.textContent="Niciun card scadent. 🎉";
+    msg.textContent=S.cards.length ? "Revino maine sau adauga carduri noi mai jos." : "Adauga primul tau card mai jos.";
+    return;
+  }
+  side.textContent = (flipped?"Verso — raspuns":"Fata — intrebare") + " · " + c.deck;
+  txt.textContent = flipped ? c.back : c.front;
+  msg.textContent = flipped ? "Cat de bine ai stiut? Alege o nota pentru SM-2." : "Gandeste raspunsul, apoi apasa pe card pentru versiune.";
+}
+function gradeCurrent(g){
+  var c=currentCard(); if(!c) return;
+  if(!flipped){ flipped=true; showStudy(); return; }
+  if(g<3){ c.reps=0; c.interval=1; }
+  else {
+    if(c.reps===0) c.interval=1;
+    else if(c.reps===1) c.interval=6;
+    else c.interval=Math.round(c.interval*c.ease);
+    c.reps++;
+  }
+  c.ease = Math.max(1.3, c.ease + (0.1 - (5-g)*(0.08+(5-g)*0.02)));
+  c.due = addDays(c.interval);
+  currentId=null; flipped=false;
+  save(); render();
+}
+function render(){
+  var filterSel=document.getElementById("deckFilter");
+  var prev=filterSel.value||"toate";
+  var decks=[]; S.cards.forEach(function(c){ if(decks.indexOf(c.deck)===-1) decks.push(c.deck); });
+  filterSel.innerHTML='<option value="toate">Toate pachetele</option>';
+  decks.forEach(function(d){ filterSel.innerHTML+='<option value="'+d+'">'+d+'</option>'; });
+  filterSel.value = decks.indexOf(prev)===-1 ? "toate" : prev;
+  var today=iso(new Date());
+  document.getElementById("dueCount").textContent = S.cards.filter(function(c){return c.due<=today;}).length;
+  document.getElementById("totalCards").textContent = S.cards.length;
+  document.getElementById("masteredCount").textContent = S.cards.filter(function(c){return c.interval>=21;}).length;
+  document.getElementById("avgEase").textContent = S.cards.length ? (S.cards.reduce(function(a,c){return a+c.ease;},0)/S.cards.length).toFixed(2) : "—";
+  var ul=document.getElementById("cardList"); ul.innerHTML="";
+  S.cards.slice().sort(function(a,b){return a.due<b.due?-1:1;}).forEach(function(c){
+    var li=document.createElement("li");
+    var left=document.createElement("span");
+    left.innerHTML="<b></b><br><span class='meta'></span>";
+    left.querySelector("b").textContent=c.front+" → "+c.back;
+    left.querySelector(".meta").textContent=c.deck+" · repetari "+c.reps+" · interval "+c.interval+" zile · usurinta "+c.ease.toFixed(2)+" · scadent "+c.due;
+    var del=document.createElement("button"); del.textContent="Sterge"; del.className="danger";
+    del.onclick=function(){ S.cards=S.cards.filter(function(x){return x.id!==c.id;}); if(currentId===c.id) currentId=null; save(); render(); };
+    li.appendChild(left); li.appendChild(del); ul.appendChild(li);
+  });
+  if(!S.cards.length) ul.innerHTML="<li>Niciun card. Adauga primul card cu formularul de mai sus.</li>";
+  showStudy();
+}
+document.getElementById("studyCard").onclick=function(){ if(currentCard()){ flipped=!flipped; showStudy(); } };
+document.querySelectorAll(".grade").forEach(function(b){
+  b.addEventListener("click", function(){ gradeCurrent(parseInt(b.getAttribute("data-g"),10)); });
+});
+document.getElementById("deckFilter").addEventListener("change", function(){ currentId=null; render(); });
+document.getElementById("btnAddCard").onclick=function(){
+  var deck=document.getElementById("deckTextInput").value.trim()||"General";
+  var front=document.getElementById("frontInput").value.trim();
+  var back=document.getElementById("backInput").value.trim();
+  if(!front||!back){ alert("Completeaza fata si verso cardului."); return; }
+  S.cards.push({id:uid(),deck:deck,front:front,back:back,reps:0,interval:0,ease:2.5,due:iso(new Date())});
+  document.getElementById("frontInput").value=""; document.getElementById("backInput").value="";
+  save(); render();
+};
+document.getElementById("btnExport").onclick=function(){
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"})); a.download="studymaster-backup.json"; a.click();
+};
+document.getElementById("importFile").addEventListener("change", function(){
+  var f=this.files[0]; if(!f) return;
+  f.text().then(function(txt){
+    try { var d=JSON.parse(txt); if(d.cards){ S=d; currentId=null; save(); render(); } else alert("Fisier invalid StudyMaster."); }
+    catch(e){ alert("Eroare import: "+e.message); }
+  });
+});
+document.getElementById("btnDemo").onclick=function(){ if(confirm("Inlocuiesti toate cardurile cu setul demo?")){ S=seed(); currentId=null; save(); render(); } };
+render(); save();
+</script>
+</body>
+</html>

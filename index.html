@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App Factory — Catalog aplicatii</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #0f1226; color: #eef0ff; }
+  header { padding: 28px 20px 10px; max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 32px; }
+  .sub { color: #aab0d8; margin: 0 0 16px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type=search] { padding: 10px 14px; border-radius: 999px; border: 1px solid #343a66; background: #171b36; color: #fff; min-width: 240px; }
+  button.chip { padding: 8px 14px; border-radius: 999px; border: 1px solid #343a66; background: #1b2042; color: #cdd3ff; cursor: pointer; }
+  button.chip.active { background: #6c5cff; color: #fff; border-color: #6c5cff; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px 20px 40px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .card { background: #171b36; border: 1px solid #2a2f59; border-radius: 16px; padding: 18px; }
+  .card .cat { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #8f96c9; }
+  .card h2 { margin: 6px 0 8px; font-size: 20px; }
+  .card p { color: #c2c7ef; line-height: 1.45; margin: 0 0 14px; }
+  .card a { display: inline-block; background: #6c5cff; color: #fff; text-decoration: none; padding: 9px 16px; border-radius: 999px; font-weight: 600; }
+  .card a:hover { background: #8577ff; }
+  .meta { font-size: 12px; color: #7d84b5; margin-top: 10px; }
+  .badgeflag { background: #d946ef; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-left: 6px; letter-spacing: 1px; }
+  footer { max-width: 1100px; margin: 0 auto; padding: 0 20px 30px; color: #7d84b5; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>App Factory</h1>
+  <p class="sub">Aplicatii create continuu, pe categorii. Deschide catalogul, alege o categorie, lanseaza aplicatia.</p>
+  <div class="bar">
+    <input type="search" id="searchInput" placeholder="Cauta aplicatie...">
+    <span id="chipsEl"></span>
+  </div>
+</header>
+<main>
+  <div class="grid" id="gridEl"></div>
+</main>
+<footer>Era expert/geniala: 29 aplicatii (11 FLAGSHIP). Tururile micro anterioare: 18 aplicatii. Adaugarea unei aplicatii noi: folder nou + intrare in <b>catalog.json</b> + intrare in array-ul APPS de mai jos + <b>node teste\run-tests.mjs</b>. Urmatoarele ture pornesc automat din <b>COADA.md</b>.</footer>
+<script>
+var APPS = [
+  {slug:"focus-timer", title:"Focus Timer Pro", category:"01-productivitate", path:"01-productivitate/focus-timer/index.html", description:"Pomodoro 25/5 cu sarcini si statistici locale. Lucreaza concentrat pe blocuri scurte, cu pauze reale.", version:"1.0.0"},
+  {slug:"buget-ro", title:"Buget RO", category:"02-finante", path:"02-finante/buget-ro/index.html", description:"Buget personal in RON: venituri, cheltuieli pe categorii, sold, grafic si export CSV.", version:"1.0.0"},
+  {slug:"hidratare", title:"Hidratare Zilnica", category:"03-sanatate", path:"03-sanatate/hidratare/index.html", description:"Tracker de apa zilnic cu obiectiv personalizabil si istoric pe 7 zile.", version:"1.0.0"},
+  {slug:"quiz-rapid", title:"Quiz Rapid RO", category:"04-educatie", path:"04-educatie/quiz-rapid/index.html", description:"Quiz romanesc de cultura generala cu cronometru, scor si explicatii la fiecare raspuns.", version:"1.0.0"},
+  {slug:"text-utilitar", title:"Text Utilitar", category:"05-utilitare", path:"05-utilitare/text-utilitar/index.html", description:"Analiza text (cuvinte, propozitii, timp de citire), transformari rapide si formatare JSON.", version:"1.0.0"},
+  {slug:"poster-maker", title:"Poster Maker", category:"06-creativitate", path:"06-creativitate/poster-maker/index.html", description:"Generator de postere pe canvas cu sabloane de culoare si export PNG instant.", version:"1.0.0"},
+  {slug:"habit-tracker", title:"Habit Tracker", category:"01-productivitate", path:"01-productivitate/habit-tracker/index.html", description:"Obiceiuri zilnice cu bifare pe ziua curenta si streak pe zile consecutive.", version:"1.0.0"},
+  {slug:"economii", title:"Calculator Economii", category:"02-finante", path:"02-finante/economii/index.html", description:"Simulator de dobanda compusa: suma initiala, depuneri lunare, grafic an cu an.", version:"1.0.0"},
+  {slug:"jurnal-somn", title:"Jurnal de Somn", category:"03-sanatate", path:"03-sanatate/jurnal-somn/index.html", description:"Inregistrezi ore dormite si calitate, cu medii si istoric complet.", version:"1.0.0"},
+  {slug:"flashcarduri", title:"Flashcarduri RO", category:"04-educatie", path:"04-educatie/flashcarduri/index.html", description:"Invatare prin repetare: intrebari, intoarcere card, autoevaluare si scor.", version:"1.0.0"},
+  {slug:"generator-parole", title:"Generator de Parole Sigure", category:"05-utilitare", path:"05-utilitare/generator-parole/index.html", description:"Parole aleatorii criptografic, lungime configurabila, cu putere estimata in biti.", version:"1.0.0"},
+  {slug:"palete-culoare", title:"Palete de Culoare", category:"06-creativitate", path:"06-creativitate/palete-culoare/index.html", description:"Palete armonioase HSL de 5 culori, cu copiere HEX la click.", version:"1.0.0"},
+  {slug:"convertor-unitati", title:"Convertor Unitati", category:"05-utilitare", path:"05-utilitare/convertor-unitati/index.html", description:"Lungime, masa, volum si temperatura, conversie instant.", version:"1.0.0"},
+  {slug:"planificator-zi", title:"Planificator de Zi", category:"01-productivitate", path:"01-productivitate/planificator-zi/index.html", description:"Blocuri orare pe zi, sortate automat, cu bifare si stergere.", version:"1.0.0"},
+  {slug:"salariu-net", title:"Calculator Salariu Net", category:"02-finante", path:"02-finante/salariu-net/index.html", description:"Estimare net din brut cu contributii editabile CAS/CASS/impozit.", version:"1.0.0"},
+  {slug:"jurnal-dispozitie", title:"Jurnal de Dispozitie", category:"03-sanatate", path:"03-sanatate/jurnal-dispozitie/index.html", description:"Starea zilnica 1-5 cu nota, grafic si media ultimelor 14 zile.", version:"1.0.0"},
+  {slug:"calculator-medii", title:"Calculator Medii Scolare", category:"04-educatie", path:"04-educatie/calculator-medii/index.html", description:"Media ponderata a notelor, cu ponderi per lucrare si verdict.", version:"1.0.0"},
+  {slug:"generator-meme", title:"Generator Meme", category:"06-creativitate", path:"06-creativitate/generator-meme/index.html", description:"Meme cu text sus/jos pe fundal gradient, export PNG instant.", version:"1.0.0"},
+  {slug:"taskflow-pro", title:"TaskFlow Pro", category:"01-productivitate", path:"01-productivitate/taskflow-pro/index.html", description:"Manager de proiecte complet: Kanban drag & drop, prioritati, termene, statistici, backup JSON.", version:"2.0.0", tier:"flagship"},
+  {slug:"finante-pro", title:"Finante Pro", category:"02-finante", path:"02-finante/finante-pro/index.html", description:"Ledger multi-cont cu bugete pe categorii, grafic lunar, rata de economisire, export CSV.", version:"2.0.0", tier:"flagship"},
+  {slug:"studymaster", title:"StudyMaster", category:"04-educatie", path:"04-educatie/studymaster/index.html", description:"Repetare spatiata SM-2: pachete, coada zilnica, intervale adaptive, import/export JSON.", version:"2.0.0", tier:"flagship"},
+  {slug:"crm-personal", title:"CRM Personal", category:"01-productivitate", path:"01-productivitate/crm-personal/index.html", description:"Contacte CRUD cu timeline de interactiuni, mementouri de follow-up, cautare/filtre, backup JSON.", version:"2.0.0", tier:"flagship"},
+  {slug:"inventar-casa", title:"Inventar Casa", category:"01-productivitate", path:"01-productivitate/inventar-casa/index.html", description:"Inventar bunuri pe camere/categorii, valoare totala, alerte de garantie, backup JSON.", version:"2.0.0", tier:"flagship"},
+  {slug:"seed-planeta", title:"SEED — Planeta dintr-un cuvant", category:"06-creativitate", path:"06-creativitate/seed-planeta/index.html", description:"Orice cuvant devine o planeta intreaga determinista: stea, continente, civilizatie, istorie.", version:"3.0.0", tier:"flagship"},
+  {slug:"lifesim", title:"LifeSim Monte Carlo", category:"06-creativitate", path:"06-creativitate/lifesim/index.html", description:"2000 de vieti simulate stochastic: longevitate si avere ca distributii, comparatie cu baseline.", version:"3.0.0", tier:"flagship"},
+  {slug:"consiliul-eu", title:"Consiliul celor 5 Eu", category:"01-productivitate", path:"01-productivitate/consiliul-eu/index.html", description:"Decizie grea, judecata de cinci versiuni ale tale: ponderi, scoruri, verdicturi motivate.", version:"3.0.0", tier:"flagship"},
+  {slug:"univers-saptamani", title:"Universul Tau in Saptamani", category:"06-creativitate", path:"06-creativitate/univers-saptamani/index.html", description:"Viata intreaga ca grila de saptamani, cu stadii, momente marcate si data fiecarei saptamani la hover.", version:"3.0.0", tier:"flagship"},
+  {slug:"pulseforge", title:"PULSEFORGE — Studio muzical", category:"06-creativitate", path:"06-creativitate/pulseforge/index.html", description:"Groovebox WebAudio: 7 instrumente sintetizate, sequencer, swing, acorduri, mixer, efecte, REC.", version:"3.0.0", tier:"flagship"},
+  {slug:"cineforge", title:"CINEFORGE x Muse Ember — Film Studio", category:"06-creativitate", path:"06-creativitate/cineforge/index.html", description:"Film/animatic 2.39:1 + pachet Muse Ember cu prompturi video per scena si scenariu exportabil.", version:"3.0.0", tier:"flagship"}
+];
+var activeCat = "toate";
+function cats() {
+  var seen = {};
+  APPS.forEach(function(a){ seen[a.category] = true; });
+  return Object.keys(seen).sort();
+}
+function renderChips() {
+  var el = document.getElementById("chipsEl");
+  var html = '<button class="chip' + (activeCat==="toate"?" active":"") + '" data-cat="toate">Toate</button> ';
+  cats().forEach(function(c){
+    html += '<button class="chip' + (activeCat===c?" active":"") + '" data-cat="' + c + '">' + c + '</button> ';
+  });
+  el.innerHTML = html;
+  var btns = el.querySelectorAll("button");
+  for (var i=0;i<btns.length;i++) {
+    btns[i].onclick = function(){ activeCat = this.getAttribute("data-cat"); renderChips(); renderGrid(); };
+  }
+}
+function renderGrid() {
+  var q = (document.getElementById("searchInput").value || "").toLowerCase();
+  var grid = document.getElementById("gridEl");
+  var html = "";
+  APPS.forEach(function(a){
+    if (activeCat !== "toate" && a.category !== activeCat) return;
+    if (q && (a.title+" "+a.description+" "+a.category).toLowerCase().indexOf(q) === -1) return;
+    html += '<div class="card"><div class="cat">' + a.category + (a.tier === "flagship" ? '<span class="badgeflag">FLAGSHIP</span>' : '') + '</div><h2>' + a.title + '</h2><p>' + a.description + '</p>' +
+      '<a href="' + a.path + '">Deschide aplicatia</a><div class="meta">slug: ' + a.slug + ' · v' + a.version + '</div></div>';
+  });
+  grid.innerHTML = html || '<p>Nicio aplicatie gasita.</p>';
+}
+document.getElementById("searchInput").addEventListener("input", renderGrid);
+renderChips();
+renderGrid();
+</script>
+</body>
+</html>

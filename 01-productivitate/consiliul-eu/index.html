@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Decizie multi-criteriala jucata de 5 versiuni ale tale: ponderi, scoruri, verdicturi motivate si raport copiabil.">
+<title>Consiliul celor 5 Eu — decizii multi-criteriale</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #120e1e; color: #efeaff; }
+  header, main { max-width: 1140px; margin: 0 auto; padding: 18px; }
+  header { padding-bottom: 2px; }
+  h1 { margin: 2px 0 4px; font-size: 28px; } .sub { color: #b7a6e8; margin: 0 0 8px; line-height: 1.5; max-width: 920px; }
+  .panel { background: #1c1533; border: 1px solid #3d2a6e; border-radius: 16px; padding: 15px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #c9b8f2; }
+  input[type=text], select { padding: 10px 12px; border-radius: 10px; border: 1px solid #4c368f; background: #140e28; color: #fff; }
+  input[type=range] { width: 100%; }
+  .wgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 760px) { .wgrid { grid-template-columns: 1fr 1fr; } }
+  .val { color: #c4b5fd; font-weight: 800; }
+  button { padding: 11px 18px; border-radius: 999px; border: 1px solid #4c368f; background: #2b1d5c; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #8b5cf6; border-color: #8b5cf6; }
+  button.danger { background: #3d1a24; border-color: #7a2a3d; }
+  .opt { background: #140e28; border: 1px solid #3d2a6e; border-radius: 14px; padding: 13px; margin-bottom: 12px; }
+  .opt h4 { margin: 0 0 9px; font-size: 17px; }
+  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 760px) { .scores { grid-template-columns: 1fr 1fr; } }
+  .scores label { font-size: 12px; }
+  .scores select { width: 100%; padding: 8px; }
+  .verdict { background: #140e28; border: 1px solid #3d2a6e; border-radius: 14px; padding: 13px; margin-bottom: 10px; }
+  .verdict b.who { color: #c4b5fd; }
+  .verdict .pick { font-weight: 800; color: #7dd3fc; }
+  .rank { display: flex; justify-content: space-between; gap: 8px; background: #140e28; border: 1px solid #3d2a6e; border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; flex-wrap: wrap; }
+  #msgEl { color: #c4b5fd; min-height: 20px; }
+  .note { color: #a78bfa; font-size: 13px; } a.back { color: #b7a6e8; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Consiliul celor 5 Eu</h1>
+  <p class="sub">O decizie grea, judecată de cinci versiuni ale tale — fiecare cu alte valori. Tu setezi ponderile și scorurile (-2 foarte rău … +2 excelent); consiliul votează și motivează. Decizia rămâne a ta.</p>
+</header>
+<main>
+  <div class="panel">
+    <h3 style="margin-top:2px">1. Ce contează pentru tine acum (ponderi 0–10)</h3>
+    <div class="wgrid" id="weightsGrid"></div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">2. Optiunile tale</h3>
+    <div class="row">
+      <div style="flex:2"><label for="optInput">Optiune noua</label><input type="text" id="optInput" placeholder="Ex: Accept jobul in alt oras" style="width:100%"></div>
+      <button id="btnAddOpt" class="primary">Adauga optiunea</button>
+      <button id="btnDemo" class="danger">Reseteaza demo</button>
+    </div>
+    <div id="optionsList" style="margin-top:14px"></div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">3. Verdictul consiliului</h3>
+    <div id="verdictList"></div>
+    <h3>Clasament dupa ponderile tale</h3>
+    <div id="overallEl"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="btnReport" class="primary">Copiaza raportul deciziei</button>
+    </div>
+    <p id="msgEl"></p>
+  </div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var CRITERIA = [
+  {k:"bucurie", label:"Bucurie"},
+  {k:"bani", label:"Bani"},
+  {k:"sanatate", label:"Sanatate"},
+  {k:"familie", label:"Familie"},
+  {k:"aventura", label:"Aventura"},
+  {k:"liniste", label:"Liniste"}
+];
+var PERSONAS = [
+  {name:"Eu la 90 de ani", weights:{familie:10, liniste:9, bucurie:8, sanatate:7, bani:2, aventura:1},
+   line:"La 90 de ani nu regreți aproape niciodată ce ai încercat. Regreți ce nu ai îndrăznit și pe cine nu ai sunat."},
+  {name:"Eu Curajosul", weights:{aventura:10, bucurie:8, bani:3, sanatate:4, familie:3, liniste:1},
+   line:"Viața se îngustează când alegi mereu varianta sigură. Îndrăznește o dată și calculează după."},
+  {name:"Eu Pragmaticul", weights:{bani:10, sanatate:8, liniste:6, bucurie:4, familie:4, aventura:2},
+   line:"Sentimentele trec, cifrele rămân. Alege ce îți cumpără libertate pe termen lung."},
+  {name:"Eu Speriatul", weights:{liniste:10, sanatate:9, familie:8, bucurie:4, bani:5, aventura:0},
+   line:"Nu e lașitate, e protecție. Dormi liniștit cu alegerea asta? Dacă nu, nu e a ta."},
+  {name:"Eu Bucurosul", weights:{bucurie:10, familie:8, aventura:7, liniste:4, sanatate:5, bani:2},
+   line:"Peste zece ani îți vei aminti râsetele, nu rapoartele. Alege varianta cu viață în ea."}
+];
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function seed(){
+  return {
+    weights:{bucurie:7,bani:6,sanatate:7,familie:8,aventura:5,liniste:6},
+    options:[
+      {id:uid(), name:"Schimb jobul spre un oras mai mare", scores:{bucurie:1,bani:2,sanatate:0,familie:-1,aventura:2,liniste:-1}},
+      {id:uid(), name:"Raman pe loc si cresc la firma actuala", scores:{bucurie:0,bani:1,sanatate:1,familie:1,aventura:-1,liniste:2}}
+    ]
+  };
+}
+function load(){ try { var v=store.get("consiliu_v1"); return v?JSON.parse(v):seed(); } catch(e){ return seed(); } }
+var S = load();
+if(!S.options || !S.weights) S = seed();
+function save(){ store.set("consiliu_v1", JSON.stringify(S)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function esc(t){ var d=document.createElement("div"); d.textContent=t||""; return d.innerHTML; }
+function scoreFor(weights, opt){
+  var sumW=0, acc=0;
+  CRITERIA.forEach(function(c){
+    var w=weights[c.k]||0, s=opt.scores[c.k]||0;
+    sumW+=w; acc+=w*s;
+  });
+  if(sumW===0) return 0;
+  return acc/sumW;
+}
+function topContributor(weights, opt){
+  var best=null;
+  CRITERIA.forEach(function(c){
+    var contrib=(weights[c.k]||0)*(opt.scores[c.k]||0);
+    if(!best || contrib>best.contrib) best={k:c.k, label:c.label, contrib:contrib, score:opt.scores[c.k]||0};
+  });
+  return best;
+}
+function buildWeightsUI(){
+  var grid=document.getElementById("weightsGrid"); grid.innerHTML="";
+  CRITERIA.forEach(function(c){
+    var div=document.createElement("div");
+    div.innerHTML='<label for="w-'+c.k+'">'+c.label+': <span class="val" id="v-'+c.k+'"></span></label><input type="range" id="w-'+c.k+'" min="0" max="10" step="1">';
+    grid.appendChild(div);
+    var input=div.querySelector("input");
+    input.value=S.weights[c.k]||0;
+    div.querySelector(".val").textContent=input.value;
+    input.addEventListener("input", function(){
+      S.weights[c.k]=parseInt(input.value,10);
+      div.querySelector(".val").textContent=input.value;
+      save(); renderVerdicts();
+    });
+  });
+}
+function scoreOptionsHTML(opt){
+  var h='<div class="scores">';
+  CRITERIA.forEach(function(c){
+    h+='<div><label for="s-'+opt.id+'-'+c.k+'">'+c.label+'</label><select id="s-'+opt.id+'-'+c.k+'" data-opt="'+opt.id+'" data-crit="'+c.k+'">';
+    for (var v=-2;v<=2;v++){
+      var sel=((opt.scores[c.k]||0)===v)?" selected":"";
+      var lab={ "-2":"−2 foarte rău", "-1":"−1 slab", "0":"0 neutru", "1":"+1 bine", "2":"+2 excelent" }[v];
+      h+='<option value="'+v+'"'+sel+'>'+lab+'</option>';
+    }
+    h+='</select></div>';
+  });
+  return h+"</div>";
+}
+function renderOptions(){
+  var box=document.getElementById("optionsList"); box.innerHTML="";
+  S.options.forEach(function(opt){
+    var d=document.createElement("div"); d.className="opt";
+    d.innerHTML="<h4></h4>"+scoreOptionsHTML(opt)+'<div style="margin-top:9px"></div>';
+    d.querySelector("h4").textContent=opt.name;
+    var del=document.createElement("button"); del.textContent="Sterge optiunea"; del.className="danger"; del.style.padding="7px 13px";
+    del.onclick=function(){
+      if(S.options.length<=1){ alert("Păstrează cel puțin o opțiune."); return; }
+      S.options=S.options.filter(function(x){return x.id!==opt.id;}); save(); renderAll();
+    };
+    d.querySelector("div:last-child").appendChild(del);
+    box.appendChild(d);
+  });
+  box.querySelectorAll("select[data-crit]").forEach(function(sel){
+    sel.addEventListener("change", function(){
+      var opt=S.options.filter(function(x){return x.id===sel.getAttribute("data-opt");})[0];
+      if(opt){ opt.scores[sel.getAttribute("data-crit")]=parseInt(sel.value,10); save(); renderVerdicts(); }
+    });
+  });
+  if(!S.options.length) box.innerHTML="<p class='note'>Nicio opțiune. Adaugă prima mai sus.</p>";
+}
+function fmtScore(s){ return (s>=0?"+":"") + s.toFixed(2).replace(".",","); }
+function renderVerdicts(){
+  var box=document.getElementById("verdictList"); box.innerHTML="";
+  if(S.options.length<2){
+    box.innerHTML="<p class='note'>Adaugă cel puțin două opțiuni ca să se poată vota.</p>";
+  } else {
+    PERSONAS.forEach(function(p){
+      var ranked=S.options.map(function(o){ return {o:o, s:scoreFor(p.weights,o)}; })
+        .sort(function(a,b){return b.s-a.s;});
+      var win=ranked[0], top=topContributor(p.weights, win.o);
+      var d=document.createElement("div"); d.className="verdict";
+      d.innerHTML='<b class="who"></b> alege: <span class="pick"></span> <span class="note"></span><div style="margin-top:5px"></div>';
+      d.querySelector(".who").textContent=p.name;
+      d.querySelector(".pick").textContent=win.o.name;
+      d.querySelector(".note").textContent=" (scor "+fmtScore(win.s)+")";
+      d.querySelector("div").textContent="„"+p.line+"” — pentru "+p.name.toLowerCase()+", câștigă la capitolul „"+top.label.toLowerCase()+"” ("+(top.score>0?"+":"")+top.score+").";
+      box.appendChild(d);
+    });
+  }
+  var overallEl=document.getElementById("overallEl"); overallEl.innerHTML="";
+  var ranking=S.options.map(function(o){ return {o:o, s:scoreFor(S.weights,o)}; })
+    .sort(function(a,b){return b.s-a.s;});
+  ranking.forEach(function(r, i){
+    var d=document.createElement("div"); d.className="rank";
+    d.innerHTML="<span><b>#"+(i+1)+"</b> <span class='nm'></span></span><b></b>";
+    d.querySelector(".nm").textContent=r.o.name;
+    d.querySelector("b:last-child").textContent=fmtScore(r.s);
+    overallEl.appendChild(d);
+  });
+}
+function renderAll(){ renderOptions(); renderVerdicts(); }
+document.getElementById("btnAddOpt").onclick=function(){
+  var inp=document.getElementById("optInput"), v=inp.value.trim(); if(!v) return;
+  var scores={}; CRITERIA.forEach(function(c){ scores[c.k]=0; });
+  S.options.push({id:uid(), name:v, scores:scores});
+  inp.value=""; save(); renderAll();
+};
+document.getElementById("optInput").addEventListener("keydown", function(e){ if(e.key==="Enter") document.getElementById("btnAddOpt").click(); });
+document.getElementById("btnDemo").onclick=function(){ if(confirm("Resetezi ponderile și opțiunile la demo?")){ S=seed(); buildWeightsUI(); save(); renderAll(); } };
+document.getElementById("btnReport").onclick=function(){
+  var lines=["CONSILIUL CELOR 5 EU — raport decizie","Ponderi: "+CRITERIA.map(function(c){return c.label+" "+(S.weights[c.k]||0);}).join(", "),""];
+  PERSONAS.forEach(function(p){
+    var ranked=S.options.map(function(o){ return {o:o, s:scoreFor(p.weights,o)}; }).sort(function(a,b){return b.s-a.s;});
+    lines.push(p.name+" → "+ranked[0].o.name+" ("+fmtScore(ranked[0].s)+")");
+  });
+  lines.push("","");
+  S.options.map(function(o){ return {o:o, s:scoreFor(S.weights,o)}; }).sort(function(a,b){return b.s-a.s;})
+    .forEach(function(r,i){ lines.push((i+1)+". "+r.o.name+" — "+fmtScore(r.s)); });
+  var txt=lines.join("\n");
+  function done(){ document.getElementById("msgEl").textContent="Raportul deciziei a fost copiat."; }
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,function(){ document.getElementById("msgEl").textContent=txt; });
+  else document.getElementById("msgEl").textContent=txt;
+};
+buildWeightsUI(); renderAll(); save();
+</script>
+</body>
+</html>

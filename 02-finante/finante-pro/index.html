@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Ledger multi-cont cu bugete pe categorii, grafic lunar, rata de economisire, export CSV si backup JSON.">
+<title>Finante Pro — ledger multi-cont, bugete, rapoarte</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #0c1712; color: #ecfdf3; }
+  header, main { max-width: 1180px; margin: 0 auto; padding: 18px; }
+  header { padding-bottom: 2px; }
+  h1 { margin: 2px 0 4px; font-size: 27px; } .sub { color: #9fc3b2; margin: 0 0 8px; }
+  .panel { background: #132219; border: 1px solid #264233; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #a9cbb8; }
+  input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #2e5040; background: #0f1e16; color: #fff; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #2e5040; background: #1b3527; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #22c55e; border-color: #22c55e; color: #06210f; }
+  button.danger { background: #3d1a24; border-color: #7a2a3d; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+  .card { flex: 1; min-width: 160px; background: #0f1e16; border: 1px solid #264233; border-radius: 14px; padding: 12px; }
+  .card b { font-size: 21px; display: block; margin-top: 2px; }
+  .in { color: #4ade80; } .out { color: #fb7185; }
+  .accrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .acc { background: #0f1e16; border: 1px solid #264233; border-radius: 12px; padding: 10px 14px; }
+  .acc b { display: block; }
+  .bud { margin-bottom: 10px; }
+  .bud .bar { height: 10px; background: #0f1e16; border: 1px solid #264233; border-radius: 999px; overflow: hidden; }
+  .bud .fill { height: 100%; background: #22c55e; }
+  .bud .fill.over { background: #ef4444; }
+  canvas { width: 100%; background: #0f1e16; border: 1px solid #264233; border-radius: 14px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; gap: 8px; align-items: center; background: #0f1e16; border: 1px solid #264233; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .note { color: #fbbf24; font-size: 13px; } a.back { color: #9fc3b2; }
+  .twocol { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .twocol { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Finante Pro</h1>
+  <p class="sub">Ledger multi-cont: conturi, tranzactii, bugete pe categorii cu bare de progres, grafice lunare, backup si export CSV.</p>
+</header>
+<main>
+  <div class="panel cards">
+    <div class="card">Sold total (toate conturile)<b id="balEl">—</b></div>
+    <div class="card">Venituri luna curenta<b id="inEl" class="in">—</b></div>
+    <div class="card">Cheltuieli luna curenta<b id="outEl" class="out">—</b></div>
+    <div class="card">Rata de economisire<b id="saveEl">—</b></div>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <div><label for="accInput">Cont nou</label><input type="text" id="accInput" placeholder="Ex: Revolut, Cash"></div>
+      <div><label for="accInitInput">Sold initial (RON)</label><input type="number" id="accInitInput" value="0" step="100"></div>
+      <button id="btnAddAcc">Adauga cont</button>
+    </div>
+    <div class="accrow" id="accList"></div>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <div style="flex:2"><label for="descInput">Descriere</label><input type="text" id="descInput" placeholder="Ex: Salariu, Kaufland" style="width:100%"></div>
+      <div><label for="amountInput">Suma (RON)</label><input type="number" id="amountInput" min="0" step="0.01"></div>
+      <div><label for="typeSel">Tip</label><select id="typeSel"><option value="out">Cheltuiala</option><option value="in">Venit</option></select></div>
+      <div><label for="catSel">Categorie</label><select id="catSel"></select></div>
+      <div><label for="txAccSel">Cont</label><select id="txAccSel"></select></div>
+      <div><label for="dateInput">Data</label><input type="date" id="dateInput"></div>
+      <button id="btnAdd" class="primary">Adauga tranzactie</button>
+    </div>
+  </div>
+  <div class="twocol">
+    <div class="panel">
+      <h3 style="margin-top:2px">Flux net lunar (ultimele 6 luni)</h3>
+      <canvas id="chart" width="720" height="230"></canvas>
+      <h3>Tranzactii</h3>
+      <div class="row" style="margin-bottom:10px">
+        <input type="search" id="searchInput" placeholder="Cauta descriere..." aria-label="Cauta descriere...">
+        <select id="filterType" aria-label="filter Type"><option value="toate">Toate tipurile</option><option value="in">Venituri</option><option value="out">Cheltuieli</option></select>
+        <input type="month" id="monthInput" aria-label="month Input">
+        <button id="btnClearFilters">Reseteaza filtre</button>
+      </div>
+      <ul id="txList"></ul>
+    </div>
+    <div>
+      <div class="panel">
+        <h3 style="margin-top:2px">Bugete lunare pe categorii</h3>
+        <div class="row" style="margin-bottom:12px">
+          <select id="budCatSel" aria-label="bud Cat Sel"></select>
+          <input type="number" id="budLimitInput" placeholder="Limita RON/luna" min="0" step="50" aria-label="Limita RON/luna">
+          <button id="btnSetBudget">Seteaza limita</button>
+        </div>
+        <div id="budgetList"></div>
+      </div>
+      <div class="panel">
+        <h3 style="margin-top:2px">Export si backup</h3>
+        <div class="row">
+          <button id="btnCsv">Export CSV</button>
+          <button id="btnBackup">Backup JSON</button>
+          <label>Import JSON <input type="file" id="importFile" accept=".json" aria-label="import File"></label>
+          <button id="btnDemo" class="danger">Reseteaza demo</button>
+        </div>
+        <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+var CATS = ["Salariu","Alte venituri","Mancare","Transport","Locuinta","Sanatate","Divertisment","Altele"];
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function dOff(n){ var d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function seed(){
+  var a1="a1", a2="a2";
+  return {
+    accounts:[{id:a1,name:"Cont principal",initial:2500},{id:a2,name:"Economii",initial:10000}],
+    budgets:{Mancare:1200, Transport:400, Divertisment:500},
+    txs:[
+      {id:uid(),acc:a1,desc:"Salariu",amount:6500,type:"in",cat:"Salariu",date:dOff(-3)},
+      {id:uid(),acc:a2,desc:"Transfer economii",amount:1500,type:"out",cat:"Altele",date:dOff(-2)},
+      {id:uid(),acc:a1,desc:"Kaufland",amount:342.50,type:"out",cat:"Mancare",date:dOff(-1)},
+      {id:uid(),acc:a1,desc:"Combustibil",amount:280,type:"out",cat:"Transport",date:dOff(-4)},
+      {id:uid(),acc:a1,desc:"Chirie",amount:1800,type:"out",cat:"Locuinta",date:dOff(-6)},
+      {id:uid(),acc:a1,desc:"Salariu",amount:6500,type:"in",cat:"Salariu",date:dOff(-34)},
+      {id:uid(),acc:a1,desc:"Kaufland",amount:512.30,type:"out",cat:"Mancare",date:dOff(-30)},
+      {id:uid(),acc:a1,desc:"Cinema",amount:90,type:"out",cat:"Divertisment",date:dOff(-28)},
+      {id:uid(),acc:a1,desc:"Salariu",amount:6500,type:"in",cat:"Salariu",date:dOff(-64)},
+      {id:uid(),acc:a1,desc:"Mancare luna trecuta",amount:980,type:"out",cat:"Mancare",date:dOff(-60)},
+      {id:uid(),acc:a1,desc:"Farmacie",amount:120,type:"out",cat:"Sanatate",date:dOff(-58)},
+      {id:uid(),acc:a1,desc:"Salariu",amount:6500,type:"in",cat:"Salariu",date:dOff(-95)}
+    ]
+  };
+}
+function load(){ try { var v=store.get("finpro_v1"); return v?JSON.parse(v):seed(); } catch(e){ return seed(); } }
+var S = load();
+if(!S.accounts || !S.accounts.length) S = seed();
+function save(){ store.set("finpro_v1", JSON.stringify(S)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function fmt(n){ return n.toLocaleString("ro-RO",{minimumFractionDigits:2,maximumFractionDigits:2}) + " RON"; }
+function accBalance(a){
+  var bal=a.initial;
+  S.txs.forEach(function(t){ if(t.acc===a.id) bal += (t.type==="in"? t.amount : -t.amount); });
+  return bal;
+}
+function monthKey(d){ return d.slice(0,7); }
+function thisMonth(){ return new Date().toISOString().slice(0,7); }
+function esc(t){ var d=document.createElement("div"); d.textContent=t; return d.innerHTML; }
+function fillCatSelects(){
+  var c1=document.getElementById("catSel"), c2=document.getElementById("budCatSel");
+  c1.innerHTML=""; c2.innerHTML="";
+  CATS.forEach(function(c){ c1.innerHTML+='<option>'+c+'</option>'; c2.innerHTML+='<option>'+c+'</option>'; });
+}
+function fillAccSelects(){
+  var sel=document.getElementById("txAccSel"); sel.innerHTML="";
+  S.accounts.forEach(function(a){ var o=document.createElement("option"); o.value=a.id; o.textContent=a.name; sel.appendChild(o); });
+}
+function visibleTxs(){
+  var q=(document.getElementById("searchInput").value||"").toLowerCase();
+  var ft=document.getElementById("filterType").value;
+  var mo=document.getElementById("monthInput").value;
+  return S.txs.filter(function(t){
+    if(ft!=="toate" && t.type!==ft) return false;
+    if(mo && monthKey(t.date)!==mo) return false;
+    if(q && t.desc.toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  }).sort(function(a,b){ return a.date<b.date?1:-1; });
+}
+function drawChart(){
+  var c=document.getElementById("chart"), ctx=c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  var months=[];
+  for(var i=5;i>=0;i--){ var d=new Date(); d.setMonth(d.getMonth()-i); months.push(d.toISOString().slice(0,7)); }
+  var nets=months.map(function(m){
+    var n=0; S.txs.forEach(function(t){ if(monthKey(t.date)===m) n += (t.type==="in"?t.amount:-t.amount); });
+    return n;
+  });
+  var max=Math.max.apply(null, nets.concat([1]).map(Math.abs));
+  var zeroY=c.height/2, pad=34;
+  ctx.strokeStyle="#2e5040"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,zeroY); ctx.lineTo(c.width-pad,zeroY); ctx.stroke();
+  var bw=(c.width-pad*2)/6;
+  nets.forEach(function(n,i){
+    var h=(Math.abs(n)/max)*(c.height/2-26);
+    var x=pad+i*bw+bw*0.2, w=bw*0.6;
+    ctx.fillStyle = n>=0 ? "#22c55e" : "#ef4444";
+    if(n>=0) ctx.fillRect(x, zeroY-h, w, h); else ctx.fillRect(x, zeroY, w, h);
+    ctx.fillStyle="#9fc3b2"; ctx.font="11px sans-serif"; ctx.textAlign="center";
+    ctx.fillText(months[i].slice(5), x+w/2, c.height-8);
+    ctx.fillText(Math.round(n), x+w/2, n>=0 ? zeroY-h-6 : zeroY+h+14);
+  });
+  ctx.textAlign="left";
+}
+function render(){
+  fillCatSelects(); fillAccSelects();
+  var selAcc=document.getElementById("txAccSel");
+  if(selAcc && !selAcc.value && S.accounts.length) selAcc.value=S.accounts[0].id;
+  document.getElementById("catSel").value = lastCat;
+  var totalBal=S.accounts.reduce(function(a,ac){return a+accBalance(ac);},0);
+  document.getElementById("balEl").textContent=fmt(totalBal);
+  var tm=thisMonth(), tin=0, tout=0;
+  S.txs.forEach(function(t){ if(monthKey(t.date)===tm){ if(t.type==="in") tin+=t.amount; else tout+=t.amount; } });
+  document.getElementById("inEl").textContent=fmt(tin);
+  document.getElementById("outEl").textContent=fmt(tout);
+  document.getElementById("saveEl").textContent = tin>0 ? Math.round((tin-tout)/tin*100)+"%" : "—";
+  var al=document.getElementById("accList"); al.innerHTML="";
+  S.accounts.forEach(function(a){
+    var d=document.createElement("div"); d.className="acc";
+    d.innerHTML="<b></b><span></span>";
+    d.querySelector("b").textContent=a.name;
+    d.querySelector("span").textContent=fmt(accBalance(a))+" ·plecare "+fmt(a.initial);
+    al.appendChild(d);
+  });
+  var bl=document.getElementById("budgetList"); bl.innerHTML="";
+  Object.keys(S.budgets).forEach(function(cat){
+    var limit=S.budgets[cat], spent=0;
+    S.txs.forEach(function(t){ if(t.type==="out"&&t.cat===cat&&monthKey(t.date)===tm) spent+=t.amount; });
+    var pct=limit>0?Math.min(100, spent/limit*100):0;
+    var row=document.createElement("div"); row.className="bud";
+    row.innerHTML='<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span class="bc"></span><span class="bv"></span></div><div class="bar"><div class="fill '+(spent>limit?"over":"")+'" style="width:'+pct+'%"></div></div>';
+    row.querySelector(".bc").textContent=cat;
+    row.querySelector(".bv").textContent=fmt(spent)+" / "+fmt(limit);
+    bl.appendChild(row);
+  });
+  if(!Object.keys(S.budgets).length) bl.innerHTML="<p style='color:#9fc3b2;font-size:14px'>Nicio limita setata.</p>";
+  var ul=document.getElementById("txList"); ul.innerHTML="";
+  visibleTxs().forEach(function(t){
+    var li=document.createElement("li");
+    var acc=S.accounts.filter(function(a){return a.id===t.acc;})[0];
+    var left=document.createElement("span");
+    left.textContent=t.date+" · "+t.desc+" · "+t.cat+" · "+(acc?acc.name:"");
+    var right=document.createElement("span"); right.className=t.type==="in"?"in":"out";
+    right.textContent=(t.type==="in"?"+":"−")+fmt(t.amount);
+    var del=document.createElement("button"); del.textContent="✕"; del.className="danger"; del.style.padding="6px 10px";
+    del.onclick=function(){ S.txs=S.txs.filter(function(x){return x.id!==t.id;}); save(); render(); };
+    var wrap=document.createElement("span"); wrap.appendChild(right); wrap.appendChild(document.createTextNode(" ")); wrap.appendChild(del);
+    li.appendChild(left); li.appendChild(wrap); ul.appendChild(li);
+  });
+  if(!visibleTxs().length) ul.innerHTML="<li>Nicio tranzactie pentru filtrele curente.</li>";
+  drawChart();
+}
+var lastCat="Mancare";
+document.getElementById("dateInput").value=dOff(0);
+document.getElementById("monthInput").value=thisMonth();
+document.getElementById("btnAddAcc").onclick=function(){
+  var name=document.getElementById("accInput").value.trim(); if(!name) return;
+  var init=parseFloat(document.getElementById("accInitInput").value)||0;
+  S.accounts.push({id:"a"+uid(),name:name,initial:init});
+  document.getElementById("accInput").value=""; save(); render();
+};
+document.getElementById("btnAdd").onclick=function(){
+  var desc=document.getElementById("descInput").value.trim()||"Fara descriere";
+  var amt=parseFloat(document.getElementById("amountInput").value);
+  if(!amt||amt<=0){ alert("Introdu o suma valida."); return; }
+  lastCat=document.getElementById("catSel").value;
+  S.txs.push({id:uid(), acc:document.getElementById("txAccSel").value, desc:desc, amount:amt,
+    type:document.getElementById("typeSel").value, cat:lastCat,
+    date:document.getElementById("dateInput").value||dOff(0)});
+  document.getElementById("descInput").value=""; document.getElementById("amountInput").value="";
+  save(); render();
+};
+document.getElementById("btnSetBudget").onclick=function(){
+  var cat=document.getElementById("budCatSel").value;
+  var lim=parseFloat(document.getElementById("budLimitInput").value);
+  if(!lim||lim<=0){ alert("Introdu o limita valida (RON/luna)."); return; }
+  S.budgets[cat]=lim; save(); render();
+};
+document.getElementById("searchInput").addEventListener("input", render);
+document.getElementById("filterType").addEventListener("change", render);
+document.getElementById("monthInput").addEventListener("change", render);
+document.getElementById("btnClearFilters").onclick=function(){
+  document.getElementById("searchInput").value=""; document.getElementById("filterType").value="toate"; document.getElementById("monthInput").value=thisMonth(); render();
+};
+document.getElementById("btnCsv").onclick=function(){
+  var rows=[["Data","Descriere","Tip","Categorie","Cont","Suma"]],
+      accName={}; S.accounts.forEach(function(a){accName[a.id]=a.name;});
+  S.txs.slice().sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(t){
+    rows.push([t.date,t.desc,t.type,t.cat,accName[t.acc]||"",String(t.amount).replace(".",",")]);
+  });
+  var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x).replace(/"/g,'""')+'"';}).join(";");}).join("\n");
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"})); a.download="finante-pro.csv"; a.click();
+};
+document.getElementById("btnBackup").onclick=function(){
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"})); a.download="finante-pro-backup.json"; a.click();
+};
+document.getElementById("importFile").addEventListener("change", function(){
+  var f=this.files[0]; if(!f) return;
+  f.text().then(function(txt){
+    try { var d=JSON.parse(txt); if(d.accounts&&d.txs){ S=d; save(); render(); } else alert("Fisier invalid Finante Pro."); }
+    catch(e){ alert("Eroare import: "+e.message); }
+  });
+});
+document.getElementById("btnDemo").onclick=function(){ if(confirm("Inlocuiesti toate datele cu setul demo?")){ S=seed(); save(); render(); } };
+render(); save();
+</script>
+</body>
+</html>

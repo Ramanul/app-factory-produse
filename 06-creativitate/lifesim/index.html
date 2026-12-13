@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="2000 de vieti simulate stochastic din obiceiurile tale: distributii de longevitate si avere, comparatie cu baseline. Model fictiv ilustrativ.">
+<title>LifeSim Monte Carlo — 2000 de vieti simulate</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #071018; color: #e6f4ff; }
+  header, main { max-width: 1160px; margin: 0 auto; padding: 18px; }
+  header { padding-bottom: 2px; }
+  h1 { margin: 2px 0 4px; font-size: 28px; } .sub { color: #93c5e0; margin: 0 0 8px; line-height: 1.5; max-width: 900px; }
+  .panel { background: #0c1a26; border: 1px solid #1f4a63; border-radius: 16px; padding: 15px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #a8d4ec; }
+  input[type=number], select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #27617f; background: #08131d; color: #fff; }
+  input[type=range] { width: 100%; }
+  .val { color: #7dd3fc; font-weight: 800; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  button { padding: 12px 20px; border-radius: 999px; border: none; background: #38bdf8; color: #04222e; font-weight: 800; cursor: pointer; font-size: 15px; }
+  button.secondary { background: #12394d; color: #cfeeff; border: 1px solid #27617f; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cardstat { flex: 1; min-width: 155px; background: #08131d; border: 1px solid #1f4a63; border-radius: 14px; padding: 12px; }
+  .cardstat b { font-size: 22px; display: block; margin-top: 2px; }
+  .cardstat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #6fa8c4; }
+  canvas { width: 100%; background: #08131d; border: 1px solid #1f4a63; border-radius: 14px; }
+  #compareEl { background: #08131d; border: 1px solid #1f4a63; border-radius: 14px; padding: 13px; line-height: 1.55; }
+  .disclaimer { background: #2a1503; border: 1px solid #92600f; color: #fde68a; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+  #msgEl { color: #7dd3fc; min-height: 20px; }
+  a.back { color: #93c5e0; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>LifeSim Monte Carlo</h1>
+  <p class="sub">Nu o singură predicție — <b>2.000 de vieți simulate</b> stochastic, an cu an, din obiceiurile tale. Distribuțiile de mai jos arată unde se adună majoritatea viitorurilor posibile, nu unul singur.</p>
+</header>
+<main>
+  <div class="panel">
+    <div class="grid">
+      <div><label for="ageInput">Varsta actuala</label><input type="number" id="ageInput" value="30" min="18" max="80"></div>
+      <div><label for="incomeInput">Venit lunar net (RON)</label><input type="number" id="incomeInput" value="5000" min="0" step="100"></div>
+      <div><label for="saveInput">Economisesti lunar: <span class="val" id="vSave">20%</span></label><input type="range" id="saveInput" min="0" max="70" value="20"></div>
+      <div><label for="sleepInput">Somn pe noapte: <span class="val" id="vSleep">7.5 h</span></label><input type="range" id="sleepInput" min="4" max="11" step="0.5" value="7.5"></div>
+      <div><label for="sportInput">Sport pe saptamana: <span class="val" id="vSport">2 h</span></label><input type="range" id="sportInput" min="0" max="12" step="1" value="2"></div>
+      <div><label for="stressSel">Stres general</label><select id="stressSel"><option value="0.9">Scazut</option><option value="1" selected>Mediu</option><option value="1.2">Ridicat</option></select></div>
+      <div><label for="smokeSel">Fumat</label><select id="smokeSel"><option value="1" selected>Nu fumez</option><option value="1.25">Ocazional</option><option value="1.9">Zilnic</option></select></div>
+      <div><label for="drinkSel">Alcool</label><select id="drinkSel"><option value="0.97">Rar / deloc</option><option value="1.05" selected>Moderat</option><option value="1.35">Frecvent</option></select></div>
+      <div><label>Simulari per scenariu</label><input type="number" id="simCountInput" value="2000" min="200" max="10000" step="200" aria-label="sim Count Input"></div>
+    </div>
+    <div class="row">
+      <button id="btnRun">Ruleaza viata mea ×2000</button>
+      <button id="btnBase" class="secondary">Compara cu baseline neutru</button>
+    </div>
+    <p id="msgEl"></p>
+  </div>
+
+  <div class="panel cards">
+    <div class="cardstat"><span class="k">Varsta mediana de deces</span><b id="statMedian">—</b></div>
+    <div class="cardstat"><span class="k">Interval central 80%</span><b id="statRange">—</b></div>
+    <div class="cardstat"><span class="k">Probabilitate &gt;80 ani</span><b id="statOver80">—</b></div>
+    <div class="cardstat"><span class="k">Probabilitate &gt;90 ani</span><b id="statOver90">—</b></div>
+    <div class="cardstat"><span class="k">Avere mediana la 67 ani</span><b id="statWealth">—</b></div>
+    <div class="cardstat"><span class="k">Sansa avere &gt;1 mil. RON</span><b id="statRich">—</b></div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">Distributia varstei de deces (histograma, intervale de 5 ani)</h3>
+    <canvas id="chart" width="1000" height="270"></canvas>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px">Comparatie cu baseline</h3>
+    <div id="compareEl">Apasa „Compara cu baseline neutru" ca sa rulazi cele doua scenarii unul langa altul: obiceiurile tale vs. un profil neutru (somn 7.5h, sport 2h, nefumator, alcool moderat, stres mediu), cu același venit și aceeași rată de economisire.</div>
+  </div>
+
+  <p class="disclaimer"><b>⚠ Model fictiv, ilustrativ.</b> LifeSim folosește hazarduri simplificate (curbă tip Gompertz + multiplicatori de obiceiuri), evenimente aleatorii inventate și randamente fixe. Nu este predicție medicală sau financiară și nu înlocuiește sfatul unui medic sau consultant. Distribuțiile arată sensibilitatea rezultatelor la alegeri — atât și nimic mai mult.</p>
+</main>
+<script>
+function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+function fmtAge(n){ return Math.round(n)+" ani"; }
+function fmtMoney(n){
+  if(!isFinite(n)) return "—";
+  if(Math.abs(n)>=1000000) return (n/1000000).toFixed(2).replace(".",",")+" mil. RON";
+  return Math.round(n).toLocaleString("ro-RO")+" RON";
+}
+function sleepMult(h){
+  if(h<6) return 1.35;
+  if(h<7) return 1.12;
+  if(h<=9) return 0.92;
+  if(h<=9.5) return 1.0;
+  return 1.1;
+}
+function sportMult(h){
+  if(h===0) return 1.25;
+  if(h<=2) return 1.05;
+  if(h<=5) return 0.9;
+  return 0.88;
+}
+function readProfile(){
+  return {
+    age: Math.max(18, Math.min(80, parseInt(document.getElementById("ageInput").value,10)||30)),
+    income: Math.max(0, parseFloat(document.getElementById("incomeInput").value)||0),
+    savePct: clamp01((parseFloat(document.getElementById("saveInput").value)||0)/100),
+    sleep: parseFloat(document.getElementById("sleepInput").value)||7.5,
+    sport: parseFloat(document.getElementById("sportInput").value)||0,
+    stress: parseFloat(document.getElementById("stressSel").value)||1,
+    smoke: parseFloat(document.getElementById("smokeSel").value)||1,
+    drink: parseFloat(document.getElementById("drinkSel").value)||1
+  };
+}
+function baselineProfile(p){
+  return { age:p.age, income:p.income, savePct:p.savePct, sleep:7.5, sport:2, stress:1, smoke:1, drink:1.05 };
+}
+function simulateOne(p){
+  var mult = sleepMult(p.sleep)*sportMult(p.sport)*p.stress*p.smoke*p.drink;
+  var wealth = p.income * 6;
+  var monthlySave = p.income * p.savePct;
+  var chronic = false;
+  var wealth67 = null;
+  for (var age=p.age; age<=110; age++){
+    for (var m=0;m<12;m++){
+      wealth = wealth*1.0035 + monthlySave;
+      if (wealth>1e11) wealth=1e11;
+    }
+    if (age===67) wealth67 = wealth;
+    if (Math.random()<0.02) wealth = Math.max(0, wealth - p.income*3);
+    var hazard = 0.0004 * Math.exp(0.085*(age-30)) * mult * (chronic?1.8:1);
+    hazard = clamp01(hazard);
+    if (Math.random() < hazard) return { deathAge:age, wealth67: wealth67===null?wealth:wealth67 };
+    if (Math.random() < 0.004) return { deathAge:age, wealth67: wealth67===null?wealth:wealth67 };
+    if (!chronic && age>=40 && Math.random()<0.003) chronic = true;
+  }
+  return { deathAge:110, wealth67: wealth67===null?wealth:wealth67 };
+}
+function runSim(profile, n){
+  var ages=[], wealths=[];
+  for (var i=0;i<n;i++){
+    var r=simulateOne(profile);
+    ages.push(r.deathAge); wealths.push(r.wealth67);
+  }
+  ages.sort(function(a,b){return a-b;});
+  wealths.sort(function(a,b){return a-b;});
+  function pct(arr, q){ return arr[Math.min(arr.length-1, Math.max(0, Math.floor(q*arr.length)))]; }
+  return {
+    median:pct(ages,0.5), p10:pct(ages,0.1), p90:pct(ages,0.9),
+    over80: ages.filter(function(a){return a>80;}).length/ages.length,
+    over90: ages.filter(function(a){return a>90;}).length/ages.length,
+    wealthMedian:pct(wealths,0.5),
+    rich: wealths.filter(function(w){return w>1000000;}).length/wealths.length,
+    ages:ages
+  };
+}
+function drawHist(ages){
+  var c=document.getElementById("chart"), ctx=c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  var bins=[];
+  for (var a=20;a<115;a+=5) bins.push({from:a, n:0});
+  ages.forEach(function(x){
+    for (var i=0;i<bins.length;i++){
+      if (x>=bins[i].from && x<bins[i].from+5){ bins[i].n++; break; }
+      if (i===bins.length-1 && x>=bins[i].from) bins[i].n++;
+    }
+  });
+  var max=Math.max.apply(null, bins.map(function(b){return b.n;}).concat([1]));
+  var pad=40, base=c.height-34, hmax=c.height-70;
+  ctx.strokeStyle="#27617f"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,base); ctx.lineTo(c.width-pad,base); ctx.stroke();
+  var bw=(c.width-pad*2)/bins.length;
+  bins.forEach(function(b,i){
+    var h=(b.n/max)*hmax;
+    ctx.fillStyle="#38bdf8";
+    ctx.fillRect(pad+i*bw+2, base-h, bw-4, h);
+    ctx.fillStyle="#6fa8c4"; ctx.font="11px sans-serif"; ctx.textAlign="center";
+    if (i%2===0) ctx.fillText(b.from, pad+i*bw+bw/2, base+16);
+  });
+  ctx.textAlign="left";
+}
+function show(res, label){
+  document.getElementById("statMedian").textContent=fmtAge(res.median);
+  document.getElementById("statRange").textContent=fmtAge(res.p10)+" – "+fmtAge(res.p90);
+  document.getElementById("statOver80").textContent=Math.round(res.over80*100)+"%";
+  document.getElementById("statOver90").textContent=Math.round(res.over90*100)+"%";
+  document.getElementById("statWealth").textContent=fmtMoney(res.wealthMedian);
+  document.getElementById("statRich").textContent=Math.round(res.rich*100)+"%";
+  drawHist(res.ages);
+  document.getElementById("msgEl").textContent=label+" rulat. Distribuția completă e în histogramă — mediana e doar centrul ei.";
+}
+function deltaText(cur, base){
+  var dLife = Math.round((cur.median-base.median)*10)/10;
+  var dWealth = cur.wealthMedian-base.wealthMedian;
+  var lifeTxt = dLife>0 ? "+"+String(dLife).replace(".",",")+" ani la mediana" : (dLife<0 ? String(dLife).replace(".",",")+" ani la mediana" : "0 ani la mediana");
+  var wTxt = (dWealth>=0?"+":"−")+fmtMoney(Math.abs(dWealth));
+  return "Viața ta (modelată): mediană <b>"+fmtAge(cur.median)+"</b>, P(>80) "+Math.round(cur.over80*100)+"%, avere mediană la 67: "+fmtMoney(cur.wealthMedian)+
+    "<br>Baseline neutru: mediană <b>"+fmtAge(base.median)+"</b>, P(>80) "+Math.round(base.over80*100)+"%, avere mediană la 67: "+fmtMoney(base.wealthMedian)+
+    "<br><b>Diferență față de baseline: viața "+lifeTxt+" · averea "+wTxt+" la 67.</b><br><span style='color:#93c5e0'>Interpretare prudentă: în acest model fictiv, schimbările de obicei mișcă mediana cu câțiva ani și probabilitățile cu procente întregi — direcția contează mai mult decât cifra exactă.</span>";
+}
+var lastCurrent=null;
+document.getElementById("btnRun").onclick=function(){
+  var p=readProfile();
+  var n=Math.max(200, Math.min(10000, parseInt(document.getElementById("simCountInput").value,10)||2000));
+  lastCurrent=runSim(p,n);
+  show(lastCurrent, n.toLocaleString("ro-RO")+" simulări");
+};
+document.getElementById("btnBase").onclick=function(){
+  var p=readProfile();
+  var n=Math.max(200, Math.min(10000, parseInt(document.getElementById("simCountInput").value,10)||2000));
+  var cur=runSim(p,n);
+  var base=runSim(baselineProfile(p),n);
+  lastCurrent=cur;
+  show(cur, n.toLocaleString("ro-RO")+" simulări");
+  document.getElementById("compareEl").innerHTML=deltaText(cur,base);
+};
+function updLabels(){
+  document.getElementById("vSave").textContent=document.getElementById("saveInput").value+"%";
+  document.getElementById("vSleep").textContent=String(document.getElementById("sleepInput").value).replace(".",",")+" h";
+  document.getElementById("vSport").textContent=document.getElementById("sportInput").value+" h";
+}
+["saveInput","sleepInput","sportInput"].forEach(function(id){
+  document.getElementById(id).addEventListener("input", updLabels);
+});
+updLabels();
+document.getElementById("btnRun").click();
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Simulator de dobanda compusa: suma initiala, depuneri lunare, grafic an cu an.">
+<title>Calculator Economii — dobanda compusa</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #101c17; color: #ecfdf3; }
+  main { max-width: 780px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #9fc3b2; margin-top: 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; margin-bottom: 4px; font-weight: 600; }
+  input[type=number] { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #2c4a3a; background: #15251d; color: #fff; }
+  button { padding: 12px 22px; border-radius: 999px; border: none; background: #22c55e; color: #06210f; font-weight: 800; cursor: pointer; margin-top: 14px; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+  .card { flex: 1; min-width: 160px; background: #16281f; border: 1px solid #274434; border-radius: 16px; padding: 14px; }
+  .card b { font-size: 22px; display: block; }
+  canvas { width: 100%; background: #16281f; border: 1px solid #274434; border-radius: 16px; }
+  .note { color: #9fc3b2; font-size: 13px; } a.back { color: #9fc3b2; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Calculator Economii</h1>
+  <p class="sub">Simuleaza dobanda compusa: suma initiala + depuneri lunare, randament anual, pe ani. Numerele se actualizeaza instant.</p>
+  <div class="grid">
+    <div><label for="principalInput">Suma initiala (RON)</label><input type="number" id="principalInput" value="5000" min="0" step="100"></div>
+    <div><label for="monthlyInput">Depunere lunara (RON)</label><input type="number" id="monthlyInput" value="500" min="0" step="50"></div>
+    <div><label for="rateInput">Randament anual (%)</label><input type="number" id="rateInput" value="5" min="0" step="0.1"></div>
+    <div><label for="yearsInput">Orizont (ani)</label><input type="number" id="yearsInput" value="10" min="1" max="50" step="1"></div>
+  </div>
+  <button id="btnCalc">Calculeaza</button>
+  <div class="cards">
+    <div class="card">Capital final<b id="finalEl">—</b></div>
+    <div class="card">Total depus<b id="contribEl">—</b></div>
+    <div class="card">Dobanda castigata<b id="interestEl">—</b></div>
+  </div>
+  <canvas id="chart" width="720" height="240"></canvas>
+  <p class="note" id="resultEl">Graficul arata evolutia capitalului an cu an. Simularea nu include taxe, inflatie sau variatii de randament — e un model orientativ, nu sfat financiar.</p>
+</main>
+<script>
+function fmt(n){ return n.toLocaleString("ro-RO", {maximumFractionDigits:0}) + " RON"; }
+function num(id){ var v=parseFloat(document.getElementById(id).value); return isFinite(v) && v>0 ? v : 0; }
+function calc(){
+  var balance = num("principalInput"), monthly = num("monthlyInput");
+  var annual = num("rateInput")/100, years = Math.max(1, Math.min(50, Math.floor(num("yearsInput")) || 1));
+  var r = annual/12, contributed = balance;
+  var points = [balance];
+  for (var y=0; y<years; y++){
+    for (var m=0; m<12; m++){ balance = balance*(1+r) + monthly; contributed += monthly; }
+    points.push(balance);
+  }
+  document.getElementById("finalEl").textContent = fmt(balance);
+  document.getElementById("contribEl").textContent = fmt(contributed);
+  document.getElementById("interestEl").textContent = fmt(balance - contributed);
+  draw(points, contributedPoints(points, monthly));
+}
+function contributedPoints(points, monthly){
+  var p = num("principalInput"), out=[p];
+  for (var i=1;i<points.length;i++){ p += monthly*12; out.push(p); }
+  return out;
+}
+function draw(points, contrib){
+  var c=document.getElementById("chart"), ctx=c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  var max = Math.max.apply(null, points) || 1;
+  var pad=24, h=c.height-pad*2;
+  function line(arr, color){
+    ctx.strokeStyle=color; ctx.lineWidth=3; ctx.beginPath();
+    arr.forEach(function(v,i){
+      var x = pad + i*((c.width-pad*2)/Math.max(1,arr.length-1));
+      var y = c.height-pad-(v/max)*h;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  }
+  line(contrib, "#fb7185");
+  line(points, "#22c55e");
+  ctx.fillStyle="#9fc3b2"; ctx.font="13px sans-serif";
+  ctx.fillText("— capital total   — depuneri proprii", pad, 18);
+  ctx.fillText("Anul " + (points.length-1) + ": " + fmt(points[points.length-1]), pad, c.height-6);
+}
+["principalInput","monthlyInput","rateInput","yearsInput"].forEach(function(id){
+  document.getElementById(id).addEventListener("input", calc);
+});
+document.getElementById("btnCalc").onclick = calc;
+calc();
+</script>
+</body>
+</html>

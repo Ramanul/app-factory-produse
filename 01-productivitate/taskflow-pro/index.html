@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Manager de proiecte complet: proiecte multiple, Kanban drag &amp; drop, prioritati, termene, statistici si backup JSON.">
+<title>TaskFlow Pro — proiecte, Kanban, termene</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #0d1120; color: #eef0ff; }
+  header { padding: 20px 18px 4px; max-width: 1240px; margin: 0 auto; }
+  h1 { margin: 2px 0 4px; font-size: 28px; } .sub { color: #9aa2d0; margin: 0 0 10px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 10px 18px 44px; }
+  .panel { background: #161c36; border: 1px solid #2a3260; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #aab3e8; }
+  input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #39427c; background: #10162e; color: #fff; }
+  input[type=search] { min-width: 220px; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #39427c; background: #232a55; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #6c5cff; border-color: #6c5cff; }
+  button.danger { background: #3d1a24; border-color: #7a2a3d; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat { flex: 1; min-width: 130px; background: #10162e; border: 1px solid #2a3260; border-radius: 14px; padding: 12px; }
+  .stat b { font-size: 24px; display: block; }
+  .progwrap { height: 12px; background: #10162e; border: 1px solid #2a3260; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  #progBar { height: 100%; width: 0%; background: linear-gradient(90deg,#6c5cff,#22d3ee); }
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 900px) { .board { grid-template-columns: 1fr; } }
+  .col { background: #161c36; border: 1px solid #2a3260; border-radius: 16px; padding: 12px; min-height: 240px; }
+  .col h3 { margin: 2px 0 12px; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; }
+  .col h3 .n { color: #8a91c2; }
+  .card { background: #1e2650; border: 1px solid #39427c; border-radius: 12px; padding: 12px; margin-bottom: 10px; cursor: grab; }
+  .card .t { font-weight: 700; margin-bottom: 6px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 800; }
+  .p1 { background: #14532d; color: #86efac; } .p2 { background: #713f12; color: #fde68a; } .p3 { background: #7f1d1d; color: #fca5a5; }
+  .due { background: #232a55; color: #c7cdf5; } .overdue { background: #7f1d1d; color: #fff; }
+  .card .acts { display: flex; gap: 6px; margin-top: 10px; }
+  .card .acts button { padding: 6px 11px; font-size: 13px; }
+  .note { color: #ffb703; font-size: 13px; } a.back { color: #9aa2d0; }
+  .empty { color: #6f76a8; font-size: 14px; padding: 10px 2px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>TaskFlow Pro</h1>
+  <p class="sub">Proiecte multiple, board Kanban cu drag &amp; drop, prioritati, termene si statistici. Trage cardurile intre coloane.</p>
+</header>
+<main>
+  <div class="panel">
+    <div class="row">
+      <div><label for="projSel">Proiect activ</label><select id="projSel"></select></div>
+      <div><label for="projInput">Nume proiect nou</label><input type="text" id="projInput" placeholder="Ex: Renovare apartament"></div>
+      <button id="btnAddProj">Adauga proiect</button>
+      <div style="flex:1"></div>
+      <div><label for="searchInput">Cautare</label><input type="search" id="searchInput" placeholder="Cauta in sarcini..."></div>
+      <div><label for="statusFilter">Filtru status</label>
+        <select id="statusFilter"><option value="toate">Toate</option><option value="todo">De facut</option><option value="doing">In lucru</option><option value="done">Gata</option></select></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <div style="flex:2"><label for="taskTitle">Sarcina noua</label><input type="text" id="taskTitle" placeholder="Ex: Trimite raportul lunar" style="width:100%"></div>
+      <div><label for="prioSel">Prioritate</label><select id="prioSel"><option value="1">Scazuta</option><option value="2" selected>Medie</option><option value="3">Ridicata</option></select></div>
+      <div><label for="dueInput">Termen</label><input type="date" id="dueInput"></div>
+      <button id="btnAddTask" class="primary">Adauga sarcina</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnExport">Export JSON</button>
+      <label style="margin:0">Import JSON <input type="file" id="importFile" accept=".json" aria-label="import File"></label>
+      <button id="btnClearDone">Curata sarcinile gata</button>
+      <button id="btnDemo" class="danger">Reseteaza datele demo</button>
+    </div>
+  </div>
+  <div class="panel stats">
+    <div class="stat"><b id="statTotal">0</b> sarcini totale</div>
+    <div class="stat"><b id="statDone">0</b> finalizate</div>
+    <div class="stat"><b id="statToday">0</b> scad azi</div>
+    <div class="stat"><b id="statOverdue">0</b> restante</div>
+    <div class="stat" style="min-width:220px">Progress proiect<div class="progwrap"><div id="progBar"></div></div><span id="progTxt">0%</span></div>
+  </div>
+  <div class="board">
+    <div class="col" data-status="todo"><h3>De facut <span class="n" id="nTodo"></span></h3><div id="colTodo"></div></div>
+    <div class="col" data-status="doing"><h3>In lucru <span class="n" id="nDoing"></span></h3><div id="colDoing"></div></div>
+    <div class="col" data-status="done"><h3>Gata <span class="n" id="nDone"></span></h3><div id="colDone"></div></div>
+  </div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function iso(d){ return d.toISOString().slice(0,10); }
+function dOff(n){ var d=new Date(); d.setDate(d.getDate()+n); return iso(d); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function seed(){
+  return {
+    activeProj:"p1",
+    projects:[{id:"p1",name:"Munca — Q4"},{id:"p2",name:"Personal"}],
+    tasks:[
+      {id:uid(),proj:"p1",title:"Trimite raportul lunar catre clienti",prio:3,due:dOff(-1),status:"todo"},
+      {id:uid(),proj:"p1",title:"Pregateste prezentarea pentru sedinta de luni",prio:2,due:dOff(0),status:"doing"},
+      {id:uid(),proj:"p1",title:"Review cod pentru modulul de plati",prio:2,due:dOff(2),status:"todo"},
+      {id:uid(),proj:"p1",title:"Actualizeaza documentatia API",prio:1,due:dOff(5),status:"todo"},
+      {id:uid(),proj:"p1",title:"Fix bug sesiune expirata",prio:3,due:dOff(-3),status:"done"},
+      {id:uid(),proj:"p2",title:"Comanda piese pentru birou",prio:2,due:dOff(1),status:"todo"},
+      {id:uid(),proj:"p2",title:"Rezerva bilete vacanta",prio:1,due:dOff(7),status:"doing"},
+      {id:uid(),proj:"p2",title:"Achita factura de curent",prio:2,due:dOff(-2),status:"todo"}
+    ]
+  };
+}
+function load(){ try { var v=store.get("taskflow_v1"); return v?JSON.parse(v):seed(); } catch(e){ return seed(); } }
+var S = load();
+if(!S.projects || !S.projects.length) S = seed();
+function save(){ store.set("taskflow_v1", JSON.stringify(S)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function esc(t){ var d=document.createElement("div"); d.textContent=t; return d.innerHTML; }
+function projTasks(){ return S.tasks.filter(function(t){ return t.proj===S.activeProj; }); }
+function visibleTasks(){
+  var q=(document.getElementById("searchInput").value||"").toLowerCase();
+  var f=document.getElementById("statusFilter").value;
+  return projTasks().filter(function(t){
+    if(f!=="toate" && t.status!==f) return false;
+    if(q && t.title.toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  });
+}
+function dueBadge(t){
+  if(!t.due) return "";
+  var today=iso(new Date());
+  var cls = (t.status!=="done" && t.due<today) ? "badge overdue" : "badge due";
+  var label = (t.status!=="done" && t.due<today) ? "Restant: " : "Termen: ";
+  return '<span class="'+cls+'">'+label+esc(t.due)+'</span>';
+}
+function prioBadge(p){
+  var L={1:"Prioritate mica",2:"Prioritate medie",3:"Prioritate ridicata"};
+  return '<span class="badge p'+p+'">'+L[p]+'</span>';
+}
+function renderCard(t){
+  var card=document.createElement("div"); card.className="card"; card.draggable=true;
+  card.setAttribute("data-id", t.id);
+  card.innerHTML = '<div class="t"></div><div class="badges">'+prioBadge(t.prio)+dueBadge(t)+'</div><div class="acts"></div>';
+  card.querySelector(".t").textContent=t.title;
+  var acts=card.querySelector(".acts");
+  var nextBtn=document.createElement("button");
+  nextBtn.textContent = t.status==="todo" ? "Incepe →" : (t.status==="doing" ? "Gata ✓" : "Înapoi");
+  nextBtn.onclick=function(){
+    t.status = t.status==="todo" ? "doing" : (t.status==="doing" ? "done" : "todo");
+    save(); render();
+  };
+  var del=document.createElement("button"); del.textContent="Sterge"; del.className="danger";
+  del.onclick=function(){ S.tasks=S.tasks.filter(function(x){return x.id!==t.id;}); save(); render(); };
+  acts.appendChild(nextBtn); acts.appendChild(del);
+  card.addEventListener("dragstart", function(e){ e.dataTransfer.setData("text/plain", t.id); });
+  return card;
+}
+function render(){
+  var sel=document.getElementById("projSel");
+  sel.innerHTML="";
+  S.projects.forEach(function(p){
+    var o=document.createElement("option"); o.value=p.id; o.textContent=p.name;
+    if(p.id===S.activeProj) o.selected=true;
+    sel.appendChild(o);
+  });
+  var all=projTasks(), vis=visibleTasks();
+  var cols={todo:document.getElementById("colTodo"), doing:document.getElementById("colDoing"), done:document.getElementById("colDone")};
+  Object.keys(cols).forEach(function(k){ cols[k].innerHTML=""; });
+  var counts={todo:0,doing:0,done:0};
+  vis.forEach(function(t){ counts[t.status]++; cols[t.status].appendChild(renderCard(t)); });
+  Object.keys(cols).forEach(function(k){ if(!cols[k].children.length) cols[k].innerHTML='<div class="empty">Nicio sarcina aici.</div>'; });
+  document.getElementById("nTodo").textContent="("+counts.todo+")";
+  document.getElementById("nDoing").textContent="("+counts.doing+")";
+  document.getElementById("nDone").textContent="("+counts.done+")";
+  var today=iso(new Date());
+  var done=all.filter(function(t){return t.status==="done";}).length;
+  document.getElementById("statTotal").textContent=all.length;
+  document.getElementById("statDone").textContent=done;
+  document.getElementById("statToday").textContent=all.filter(function(t){return t.status!=="done"&&t.due===today;}).length;
+  document.getElementById("statOverdue").textContent=all.filter(function(t){return t.status!=="done"&&t.due&&t.due<today;}).length;
+  var pct=all.length?Math.round(done/all.length*100):0;
+  document.getElementById("progBar").style.width=pct+"%";
+  document.getElementById("progTxt").textContent=pct+"% finalizat";
+}
+document.querySelectorAll(".col").forEach(function(col){
+  col.addEventListener("dragover", function(e){ e.preventDefault(); });
+  col.addEventListener("drop", function(e){
+    e.preventDefault();
+    var id=e.dataTransfer.getData("text/plain");
+    S.tasks.forEach(function(t){ if(t.id===id) t.status=col.getAttribute("data-status"); });
+    save(); render();
+  });
+});
+document.getElementById("projSel").addEventListener("change", function(){ S.activeProj=this.value; save(); render(); });
+document.getElementById("btnAddProj").onclick=function(){
+  var inp=document.getElementById("projInput"), v=inp.value.trim(); if(!v) return;
+  var id="p"+uid(); S.projects.push({id:id,name:v}); S.activeProj=id; inp.value=""; save(); render();
+};
+document.getElementById("btnAddTask").onclick=function(){
+  var tit=document.getElementById("taskTitle").value.trim(); if(!tit){ alert("Scrie titlul sarcinii."); return; }
+  S.tasks.push({id:uid(), proj:S.activeProj, title:tit, prio:parseInt(document.getElementById("prioSel").value,10),
+    due:document.getElementById("dueInput").value||"", status:"todo"});
+  document.getElementById("taskTitle").value=""; save(); render();
+};
+document.getElementById("taskTitle").addEventListener("keydown", function(e){ if(e.key==="Enter") document.getElementById("btnAddTask").click(); });
+document.getElementById("searchInput").addEventListener("input", render);
+document.getElementById("statusFilter").addEventListener("change", render);
+document.getElementById("btnClearDone").onclick=function(){
+  S.tasks=S.tasks.filter(function(t){ return !(t.proj===S.activeProj && t.status==="done"); });
+  save(); render();
+};
+document.getElementById("btnDemo").onclick=function(){ if(confirm("Inlocuiesti toate datele cu setul demo?")){ S=seed(); save(); render(); } };
+document.getElementById("btnExport").onclick=function(){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));
+  a.download="taskflow-backup.json"; a.click();
+};
+document.getElementById("importFile").addEventListener("change", function(){
+  var f=this.files[0]; if(!f) return;
+  f.text().then(function(txt){
+    try { var data=JSON.parse(txt); if(data.projects&&data.tasks){ S=data; save(); render(); } else alert("Fisier invalid TaskFlow."); }
+    catch(e){ alert("Eroare la import: "+e.message); }
+  });
+});
+render(); save();
+</script>
+</body>
+</html>

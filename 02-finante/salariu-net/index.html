@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Estimare net din brut cu contributii editabile CAS/CASS/impozit.">
+<title>Calculator Salariu Net — estimare contributii</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #101c17; color: #ecfdf3; }
+  main { max-width: 780px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #9fc3b2; margin-top: 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; margin-bottom: 4px; font-weight: 600; }
+  input[type=number] { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #2c4a3a; background: #15251d; color: #fff; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+  .card { flex: 1; min-width: 150px; background: #16281f; border: 1px solid #274434; border-radius: 16px; padding: 14px; }
+  .card b { font-size: 20px; display: block; }
+  .net { border-color: #22c55e; } .net b { color: #4ade80; font-size: 26px; }
+  .note { color: #fbbf24; font-size: 13px; } a.back { color: #9fc3b2; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Calculator Salariu Net</h1>
+  <p class="sub">Estimeaza salariul net din brut, cu contributii editabile. Recalculeaza instant cand schimbi o valoare.</p>
+  <div class="grid">
+    <div><label for="brutInput">Salariu brut lunar (RON)</label><input type="number" id="brutInput" value="6000" min="0" step="100"></div>
+    <div><label for="casInput">CAS angajat (%)</label><input type="number" id="casInput" value="25" min="0" step="0.5"></div>
+    <div><label for="cassInput">CASS angajat (%)</label><input type="number" id="cassInput" value="10" min="0" step="0.5"></div>
+    <div><label for="taxInput">Impozit pe venit (%)</label><input type="number" id="taxInput" value="10" min="0" step="0.5"></div>
+  </div>
+  <div class="cards">
+    <div class="card net">Salariu net estimat<b id="netEl">—</b></div>
+    <div class="card">CAS<b id="casEl">—</b></div>
+    <div class="card">CASS<b id="cassEl">—</b></div>
+    <div class="card">Impozit<b id="taxEl">—</b></div>
+  </div>
+  <p class="note">Model simplificat: impozitul se calculeaza pe venitul ramas dupa CAS si CASS, fara deducere personala sau alte facilitati. Procentele sunt editabile — verifica-le pe sursa oficiala pentru situatia ta. Nu e consultanta fiscala.</p>
+</main>
+<script>
+function fmt(n){ return n.toLocaleString("ro-RO", {maximumFractionDigits:0}) + " RON"; }
+function num(id){ var v=parseFloat(document.getElementById(id).value); return isFinite(v) && v>=0 ? v : 0; }
+function round2(n){ return Math.round(n*100)/100; }
+function calc(){
+  var brut = num("brutInput");
+  var cas = round2(brut * num("casInput")/100);
+  var cass = round2(brut * num("cassInput")/100);
+  var bazaImpozit = Math.max(0, brut - cas - cass);
+  var tax = round2(bazaImpozit * num("taxInput")/100);
+  var net = round2(brut - cas - cass - tax);
+  document.getElementById("casEl").textContent = fmt(cas);
+  document.getElementById("cassEl").textContent = fmt(cass);
+  document.getElementById("taxEl").textContent = fmt(tax);
+  document.getElementById("netEl").textContent = fmt(net);
+}
+["brutInput","casInput","cassInput","taxInput"].forEach(function(id){
+  document.getElementById(id).addEventListener("input", calc);
+});
+calc();
+</script>
+</body>
+</html>

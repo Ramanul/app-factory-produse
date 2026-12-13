@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Quiz romanesc de cultura generala cu cronometru, scor si explicatii la fiecare raspuns.">
+<title>Quiz Rapid RO — cultura generala</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #1e1033; color: #f3efff; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #c4b5fd; margin-top: 0; }
+  .hud { display: flex; gap: 12px; flex-wrap: wrap; margin: 14px 0; }
+  .hud div { background: #2a1850; border: 1px solid #452a7a; border-radius: 14px; padding: 10px 16px; font-weight: 700; }
+  #qText { font-size: 22px; line-height: 1.4; }
+  .ans { display: block; width: 100%; text-align: left; margin: 8px 0; padding: 14px 16px; border-radius: 14px; border: 1px solid #452a7a; background: #2a1850; color: #fff; font-size: 16px; cursor: pointer; }
+  .ans:hover { background: #3a2266; }
+  .ans.correct { background: #166534; border-color: #22c55e; }
+  .ans.wrong { background: #7f1d1d; border-color: #ef4444; }
+  .ans:disabled { cursor: default; opacity: .92; }
+  button.primary { padding: 12px 22px; border-radius: 999px; border: none; background: #8b5cf6; color: #fff; font-weight: 800; cursor: pointer; }
+  #resultEl { line-height: 1.5; } #explainEl { color: #ddd6fe; }
+  a.back { color: #c4b5fd; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Quiz Rapid RO</h1>
+  <p class="sub">8 intrebari de cultura generala, cate 20 de secunde fiecare. Raspunsul corect vine cu explicatie.</p>
+  <div id="startBox">
+    <p>Esti gata? Apasa Start.</p>
+    <button id="btnStart" class="primary">Start quiz</button>
+  </div>
+  <div id="quizBox" hidden>
+    <div class="hud">
+      <div id="catInfo">Intrebarea 1/8</div>
+      <div>Scor: <span id="scoreEl">0</span></div>
+      <div>Timp: <span id="timerEl">20</span>s</div>
+    </div>
+    <p id="qText"></p>
+    <div id="answersEl"></div>
+    <p id="explainEl"></p>
+    <button id="btnNext" class="primary" hidden>Inainte</button>
+  </div>
+  <div id="resultEl"></div>
+</main>
+<script>
+var QUESTIONS = [
+  {q:"Care este capitala Romaniei?", a:["Cluj-Napoca","Bucuresti","Iasi","Timisoara"], c:1, e:"Bucurestiul este capitala si cel mai mare oras al Romaniei."},
+  {q:"In ce an a avut loc Marea Unire?", a:["1918","1889","1945","1877"], c:0, e:"La 1 decembrie 1918, la Alba Iulia, s-a votat unirea Transilvaniei cu Romania."},
+  {q:"Cine a scris `Enigma Otiliei`?", a:["Mihai Eminescu","Ion Creanga","George Calinescu","Liviu Rebreanu"], c:2, e:"George Calinescu a publicat `Enigma Otiliei` in 1938."},
+  {q:"Care este cel mai lung rau din Romania?", a:["Oltul","Dunarea","Prutul","Siretul"], c:1, e:"Dunarea traverseaza Romania pe circa 1075 km, cel mai lung parcurs national."},
+  {q:"Ce punct cardinal indica steaua Polaris?", a:["Nord","Sud","Est","Vest"], c:0, e:"Polaris, din constelatia Ursa Minor, marcheaza directia nord."},
+  {q:"Cate laturi are un heptagon?", a:["5","6","8","7"], c:3, e:"Heptagonul are 7 laturi (prefixul hepta = sapte)."},
+  {q:"Care este formula chimica a apei?", a:["CO2","H2O","O2","NaCl"], c:1, e:"Apa este H2O: doi atomi de hidrogen si unul de oxigen."},
+  {q:"In ce tara se afla muntele Everest?", a:["India","China","Nepal","Bhutan"], c:2, e:"Everest se afla la granite dintre Nepal si China, Himalaya."}
+];
+var idx = 0, score = 0, timerId = null, timeLeft = 20, answered = false;
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function showQuestion(){
+  answered = false;
+  var item = QUESTIONS[idx];
+  document.getElementById("catInfo").textContent = "Intrebarea " + (idx+1) + "/" + QUESTIONS.length;
+  document.getElementById("scoreEl").textContent = score;
+  document.getElementById("qText").textContent = item.q;
+  document.getElementById("explainEl").textContent = "";
+  document.getElementById("btnNext").hidden = true;
+  var box = document.getElementById("answersEl"); box.innerHTML = "";
+  item.a.forEach(function(txt, i){
+    var b = document.createElement("button"); b.className = "ans"; b.textContent = txt;
+    b.onclick = function(){ answer(i, b); };
+    b.setAttribute("data-idx", String(i));
+    box.appendChild(b);
+  });
+  timeLeft = 20; tickHud();
+  if (timerId) clearInterval(timerId);
+  timerId = setInterval(tickHud2, 1000);
+}
+function tickHud(){ document.getElementById("timerEl").textContent = timeLeft; }
+function tickHud2(){
+  if (answered) return;
+  timeLeft--; tickHud();
+  if (timeLeft <= 0) answer(-1, null);
+}
+function answer(i, btn){
+  if (answered) return; answered = true;
+  if (timerId) clearInterval(timerId);
+  var item = QUESTIONS[idx];
+  var btns = document.querySelectorAll(".ans");
+  btns.forEach(function(b){
+    b.disabled = true;
+    var bi = parseInt(b.getAttribute("data-idx"), 10);
+    if (bi === item.c) b.className += " correct";
+    else if (bi === i) b.className += " wrong";
+  });
+  if (i === item.c) score++;
+  document.getElementById("scoreEl").textContent = score;
+  document.getElementById("explainEl").textContent = (i===-1 ? "Timpul a expirat! " : (i===item.c ? "Corect! " : "Gresit. ")) + item.e;
+  document.getElementById("btnNext").hidden = false;
+  document.getElementById("btnNext").textContent = (idx === QUESTIONS.length-1) ? "Vezi rezultatul" : "Inainte";
+}
+document.getElementById("btnNext").onclick = function(){
+  idx++;
+  if (idx >= QUESTIONS.length){
+    document.getElementById("quizBox").hidden = true;
+    var msg = score >= 6 ? "Excelent!" : (score >= 4 ? "Bine, dar se poate mai bine." : "Continua sa exersezi!");
+    document.getElementById("resultEl").innerHTML = "<h2>Rezultat final: " + score + "/" + QUESTIONS.length + "</h2><p>" + msg + "</p>" +
+      '<button class="primary" onclick="location.reload()">Joaca din nou</button>';
+  } else showQuestion();
+};
+document.getElementById("btnStart").onclick = function(){
+  document.getElementById("startBox").hidden = true;
+  document.getElementById("quizBox").hidden = false;
+  idx = 0; score = 0; showQuestion();
+};
+</script>
+</body>
+</html>

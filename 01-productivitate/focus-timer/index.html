@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Pomodoro 25/5 cu sarcini si statistici locale. Lucreaza concentrat pe blocuri scurte, cu pauze reale.">
+<title>Focus Timer Pro — Pomodoro cu sarcini</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #12172e; color: #eef0ff; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; }
+  .sub { color: #9aa2d0; margin-top: 0; }
+  .timer { text-align: center; background: #1a2040; border: 1px solid #2c3464; border-radius: 20px; padding: 24px; margin: 18px 0; }
+  #timeDisplay { font-size: 72px; font-weight: 800; letter-spacing: 2px; }
+  #modeLabel { color: #ffd166; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #3a4380; background: #232a55; color: #fff; cursor: pointer; font-weight: 600; }
+  button.primary { background: #6c5cff; border-color: #6c5cff; }
+  input[type=text] { flex: 1; min-width: 200px; padding: 10px 14px; border-radius: 999px; border: 1px solid #3a4380; background: #141a36; color: #fff; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; gap: 8px; background: #1a2040; border: 1px solid #2c3464; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+  li.done span.txt { text-decoration: line-through; color: #8a91c2; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat { flex: 1; min-width: 140px; background: #1a2040; border: 1px solid #2c3464; border-radius: 16px; padding: 14px; text-align: center; }
+  .stat b { font-size: 26px; display: block; }
+  .note { color: #ffb703; font-size: 13px; }
+  a.back { color: #9aa2d0; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Focus Timer Pro</h1>
+  <p class="sub">Pomodoro 25/5: lucreaza concentrat, pauza reala. Sarcinile si statisticile se salveaza local.</p>
+  <div class="timer">
+    <div id="modeLabel">Focus</div>
+    <div id="timeDisplay">25:00</div>
+    <div class="row" style="justify-content:center">
+      <button id="btnFocus">Focus 25m</button>
+      <button id="btnBreak">Pauza 5m</button>
+      <button id="btnStart" class="primary">Start</button>
+      <button id="btnReset">Reseteaza</button>
+    </div>
+  </div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+  <h3>Sarcini</h3>
+  <div class="row">
+    <input type="text" id="taskInput" placeholder="Scrie o sarcina si apasa Enter sau Adauga" aria-label="Scrie o sarcina si apasa Enter sau Adauga">
+    <button id="btnAddTask" class="primary">Adauga</button>
+  </div>
+  <ul id="taskList"></ul>
+  <h3>Statistici</h3>
+  <div class="stats">
+    <div class="stat"><b id="statFocus">0</b> minute focus</div>
+    <div class="stat"><b id="statBreaks">0</b> pauze facute</div>
+    <div class="stat"><b id="cycles">0</b> cicluri complete</div>
+  </div>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { var v = localStorage.getItem(k); return v; } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+var FOCUS_S = 25*60, BREAK_S = 5*60;
+var mode = "focus", remaining = FOCUS_S, timerId = null;
+function fmt(s){ var m=Math.floor(s/60), r=s%60; return (m<10?"0":"")+m+":"+(r<10?"0":"")+r; }
+function loadJSON(k, d){ try { var v=store.get(k); return v?JSON.parse(v):d; } catch(e){ return d; } }
+var tasks = loadJSON("ft_tasks", []);
+var stats = loadJSON("ft_stats", {focusMin:0, breaks:0, cycles:0});
+function saveAll(){ store.set("ft_tasks", JSON.stringify(tasks)); store.set("ft_stats", JSON.stringify(stats)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function renderStats(){
+  document.getElementById("statFocus").textContent = stats.focusMin;
+  document.getElementById("statBreaks").textContent = stats.breaks;
+  document.getElementById("cycles").textContent = stats.cycles;
+}
+function renderTasks(){
+  var ul = document.getElementById("taskList"); ul.innerHTML = "";
+  tasks.forEach(function(t, i){
+    var li = document.createElement("li"); if (t.done) li.className = "done";
+    var span = document.createElement("span"); span.className = "txt"; span.textContent = t.txt;
+    var btn = document.createElement("button"); btn.textContent = t.done ? "Desfa" : "Gata";
+    btn.onclick = function(){ tasks[i].done = !tasks[i].done; saveAll(); renderTasks(); };
+    var del = document.createElement("button"); del.textContent = "Sterge";
+    del.onclick = function(){ tasks.splice(i,1); saveAll(); renderTasks(); };
+    li.appendChild(span); li.appendChild(btn); li.appendChild(del); ul.appendChild(li);
+  });
+}
+function beep(){
+  try { var C = window.AudioContext || window.webkitAudioContext; var ctx = new C();
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880;
+    o.connect(g); g.connect(ctx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.6); o.stop(ctx.currentTime+0.6);
+  } catch(e){}
+}
+function showTime(){ document.getElementById("timeDisplay").textContent = fmt(remaining); }
+function setMode(m){ mode=m; remaining = (m==="focus"?FOCUS_S:BREAK_S); document.getElementById("modeLabel").textContent = (m==="focus"?"Focus":"Pauza"); showTime(); }
+function stopTimer(){ if (timerId){ clearInterval(timerId); timerId=null; document.getElementById("btnStart").textContent="Start"; } }
+function tick(){
+  remaining--;
+  if (mode==="focus") { /* minutele se numara la final de ciclu */ }
+  if (remaining <= 0) {
+    stopTimer(); beep();
+    if (mode==="focus"){ stats.focusMin += 25; stats.cycles += 1; setMode("break"); }
+    else { stats.breaks += 1; setMode("focus"); }
+    saveAll(); renderStats(); return;
+  }
+  showTime();
+}
+document.getElementById("btnStart").onclick = function(){
+  if (timerId){ stopTimer(); return; }
+  timerId = setInterval(tick, 1000); this.textContent = "Pauza";
+};
+document.getElementById("btnReset").onclick = function(){ stopTimer(); setMode(mode); };
+document.getElementById("btnFocus").onclick = function(){ stopTimer(); setMode("focus"); };
+document.getElementById("btnBreak").onclick = function(){ stopTimer(); setMode("break"); };
+function addTask(){
+  var inp = document.getElementById("taskInput"); var v = inp.value.trim(); if(!v) return;
+  tasks.push({txt:v, done:false}); inp.value=""; saveAll(); renderTasks();
+}
+document.getElementById("btnAddTask").onclick = addTask;
+document.getElementById("taskInput").addEventListener("keydown", function(e){ if(e.key==="Enter") addTask(); });
+setMode("focus"); renderTasks(); renderStats(); saveAll();
+</script>
+</body>
+</html>

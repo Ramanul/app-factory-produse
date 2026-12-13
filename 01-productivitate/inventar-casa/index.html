@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Inventar bunuri pe camere/categorii, valoare totala si pe camere, alerte automate de garantie, backup JSON.">
+<title>Inventar Casa — bunuri, camere, garantii</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #141019; color: #fdf4ff; }
+  header, main { max-width: 1180px; margin: 0 auto; padding: 18px; }
+  header { padding-bottom: 2px; }
+  h1 { margin: 2px 0 4px; font-size: 27px; } .sub { color: #cf9fe0; margin: 0 0 8px; }
+  .panel { background: #20142b; border: 1px solid #4a2b55; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #d8a8e8; }
+  input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #5a3770; background: #180f22; color: #fff; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #5a3770; background: #331a47; color: #fff; cursor: pointer; font-weight: 700; }
+  button.primary { background: #d946ef; border-color: #d946ef; }
+  button.danger { background: #3d1a24; border-color: #7a2a3d; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cardstat { flex: 1; min-width: 150px; background: #180f22; border: 1px solid #4a2b55; border-radius: 14px; padding: 12px; }
+  .cardstat b { font-size: 21px; display: block; }
+  .twocol { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 920px) { .twocol { grid-template-columns: 1fr; } }
+  .item-card { background: #180f22; border: 1px solid #4a2b55; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .item-card .nm { font-weight: 800; font-size: 16px; }
+  .item-card .mt { color: #c39bd4; font-size: 13px; margin-top: 2px; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 800; background: #331a47; color: #e9c8f5; }
+  .badge.warn { background: #713f12; color: #fde68a; }
+  .badge.exp { background: #7f1d1d; color: #fff; }
+  .badge.val { background: #123a2e; color: #6ee7b7; }
+  .alert-row { display: flex; justify-content: space-between; gap: 8px; background: #180f22; border: 1px solid #4a2b55; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .acts { display: flex; gap: 6px; margin-top: 10px; }
+  .acts button { padding: 6px 11px; font-size: 13px; }
+  .note { color: #fbbf24; font-size: 13px; } a.back { color: #cf9fe0; }
+  .meta { color: #c39bd4; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Inventar Casă</h1>
+  <p class="sub">Bunurile din casă, pe camere și categorii, cu valoare totală și alerte de garanție care expiră.</p>
+</header>
+<main>
+  <div class="panel cards">
+    <div class="cardstat">Obiecte inregistrate<b id="statTotal">0</b></div>
+    <div class="cardstat">Valoare totala<b id="statValue">—</b></div>
+    <div class="cardstat">Garantii expira in 30 zile<b id="statSoon">0</b></div>
+    <div class="cardstat">Garantii expirate<b id="statExpired">0</b></div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:2px" id="formTitle">Obiect nou</h3>
+    <div class="row">
+      <div style="flex:2"><label for="nameInput">Denumire *</label><input type="text" id="nameInput" placeholder="Ex: Laptop Lenovo, Fotoliu living" style="width:100%"></div>
+      <div><label for="catSel">Categorie</label>
+        <select id="catSel"><option>Electronice</option><option>Mobilier</option><option>Bucatarie</option><option>Scule</option><option>Imbracaminte</option><option>Documente</option><option>Altele</option></select></div>
+      <div><label for="roomInput">Camera</label><input type="text" id="roomInput" list="rooms" placeholder="Living, Birou...">
+        <datalist id="rooms"><option>Living</option><option>Dormitor</option><option>Bucatarie</option><option>Birou</option><option>Baie</option><option>Garaj</option><option>Debara</option></datalist></div>
+      <div><label for="qtyInput">Cantitate</label><input type="number" id="qtyInput" value="1" min="1"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="dateInput">Data cumpararii</label><input type="date" id="dateInput"></div>
+      <div><label for="warrantyInput">Garantie (luni)</label><input type="number" id="warrantyInput" value="24" min="0"></div>
+      <div><label for="valueInput">Valoare la cumparare (RON)</label><input type="number" id="valueInput" min="0" step="0.01"></div>
+      <div style="flex:1"><label for="serialInput">Serie / model</label><input type="text" id="serialInput" placeholder="Optional" style="width:100%"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnAddItem" class="primary">Adauga obiect</button>
+      <button id="btnCancelEdit" hidden>Anuleaza editarea</button>
+    </div>
+  </div>
+
+  <div class="twocol">
+    <div class="panel">
+      <div class="row">
+        <div style="flex:1"><label for="searchInput">Cauta</label><input type="search" id="searchInput" placeholder="Denumire, serie, camera..." style="width:100%"></div>
+        <div><label for="catFilter">Categorie</label><select id="catFilter"></select></div>
+        <div><label for="roomFilter">Camera</label><select id="roomFilter"></select></div>
+        <div><label for="sortSel">Sortare</label>
+          <select id="sortSel"><option value="warranty">Expirarea garantiei</option><option value="name">Denumire</option><option value="value">Valoare</option><option value="date">Data cumpararii</option></select></div>
+      </div>
+      <div id="itemList" style="margin-top:12px"></div>
+    </div>
+    <div>
+      <div class="panel">
+        <h3 style="margin-top:2px">Alerte garantie (30 zile / expirate)</h3>
+        <div id="alertList"></div>
+      </div>
+      <div class="panel">
+        <h3 style="margin-top:2px">Valoare pe camere</h3>
+        <div id="roomValues"></div>
+      </div>
+      <div class="panel">
+        <h3 style="margin-top:2px">Export / backup</h3>
+        <div class="row">
+          <button id="btnExport">Export JSON</button>
+          <label>Import JSON <input type="file" id="importFile" accept=".json" aria-label="import File"></label>
+          <button id="btnDemo" class="danger">Reseteaza demo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function iso(d){ return d.toISOString().slice(0,10); }
+function dOff(n){ var d=new Date(); d.setDate(d.getDate()+n); return iso(d); }
+function addMonths(dateStr, months){
+  if(!dateStr) return "";
+  var d=new Date(dateStr+"T12:00:00");
+  var day=d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth()+(months||0));
+  var lastDay=new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  d.setDate(Math.min(day,lastDay));
+  return iso(d);
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function seed(){ return { items:[
+  {id:uid(),name:"Laptop Lenovo ThinkPad",cat:"Electronice",room:"Birou",qty:1,date:dOff(-350),warranty:12,value:4200,serial:"LT-2025-8841"},
+  {id:uid(),name:"Televizor Samsung 55\"",cat:"Electronice",room:"Living",qty:1,date:dOff(-700),warranty:24,value:2600,serial:"SAM55-Q80"},
+  {id:uid(),name:"Fotoliu relaxare",cat:"Mobilier",room:"Living",qty:2,date:dOff(-200),warranty:24,value:1800,serial:""},
+  {id:uid(),name:"Masina de spalat Bosch",cat:"Electronice",room:"Baie",qty:1,date:dOff(-340),warranty:24,value:2100,serial:"BOSH-WAB"},
+  {id:uid(),name:"Set oale inox 10 piese",cat:"Bucatarie",room:"Bucatarie",qty:1,date:dOff(-90),warranty:60,value:650,serial:""},
+  {id:uid(),name:"Masina de gaurit Makita",cat:"Scule",room:"Garaj",qty:1,date:dOff(-800),warranty:12,value:450,serial:"MAK-HP1630"},
+  {id:uid(),name:"Birou colt cu rafturi",cat:"Mobilier",room:"Birou",qty:1,date:dOff(-60),warranty:36,value:1350,serial:""},
+  {id:uid(),name:"Aer conditionat Daikin",cat:"Electronice",room:"Dormitor",qty:1,date:dOff(-500),warranty:36,value:3200,serial:"DAI-FTX"}
+]}; }
+function load(){ try { var v=store.get("inventar_v1"); return v?JSON.parse(v):seed(); } catch(e){ return seed(); } }
+var S = load();
+if(!S.items) S = seed();
+var editingId=null;
+function save(){ store.set("inventar_v1", JSON.stringify(S)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function warrantyEnd(it){ return it.warranty>0 ? addMonths(it.date, it.warranty) : ""; }
+function daysTo(dateStr){ if(!dateStr) return 9999; return Math.round((new Date(dateStr+"T12:00:00") - new Date(iso(new Date())+"T12:00:00"))/86400000); }
+function fmt(n){ return (n||0).toLocaleString("ro-RO",{maximumFractionDigits:0})+" RON"; }
+function esc(t){ var d=document.createElement("div"); d.textContent=t||""; return d.innerHTML; }
+function statusOf(it){
+  var end=warrantyEnd(it), d=daysTo(end);
+  if(!end) return {cls:"",label:"Fara garantie"};
+  if(d<0) return {cls:"exp",label:"Garantie expirata "+end};
+  if(d<=30) return {cls:"warn",label:"Expira in "+d+" zile ("+end+")"};
+  return {cls:"",label:"Garantie pana la "+end};
+}
+function visible(){
+  var q=(document.getElementById("searchInput").value||"").toLowerCase();
+  var cat=document.getElementById("catFilter").value||"toate";
+  var room=document.getElementById("roomFilter").value||"toate";
+  var sort=document.getElementById("sortSel").value;
+  var list=S.items.filter(function(it){
+    if(cat!=="toate" && it.cat!==cat) return false;
+    if(room!=="toate" && it.room!==room) return false;
+    if(q){
+      var hay=(it.name+" "+it.serial+" "+it.room+" "+it.cat).toLowerCase();
+      if(hay.indexOf(q)===-1) return false;
+    }
+    return true;
+  });
+  list.sort(function(a,b){
+    if(sort==="name") return a.name<b.name?-1:1;
+    if(sort==="value") return (b.value||0)-(a.value||0);
+    if(sort==="date") return (a.date||"")<(b.date||"")?-1:1;
+    var ea=warrantyEnd(a)||"9999", eb=warrantyEnd(b)||"9999";
+    return ea<eb?-1:1;
+  });
+  return list;
+}
+function renderStats(){
+  document.getElementById("statTotal").textContent=S.items.length;
+  document.getElementById("statValue").textContent=fmt(S.items.reduce(function(a,it){return a+(it.value||0)*it.qty;},0));
+  var soon=0, exp=0;
+  S.items.forEach(function(it){ var d=daysTo(warrantyEnd(it)); if(d<0) exp++; else if(d<=30) soon++; });
+  document.getElementById("statSoon").textContent=soon;
+  document.getElementById("statExpired").textContent=exp;
+}
+function fillFilters(){
+  var cf=document.getElementById("catFilter"), rf=document.getElementById("roomFilter");
+  var pc=cf.value||"toate", pr=rf.value||"toate";
+  var cats=[], rooms=[];
+  S.items.forEach(function(it){ if(cats.indexOf(it.cat)===-1) cats.push(it.cat); if(it.room&&rooms.indexOf(it.room)===-1) rooms.push(it.room); });
+  cf.innerHTML='<option value="toate">Toate categoriile</option>'+cats.sort().map(function(c){return '<option>'+esc(c)+'</option>';}).join("");
+  rf.innerHTML='<option value="toate">Toate camerele</option>'+rooms.sort().map(function(c){return '<option>'+esc(c)+'</option>';}).join("");
+  cf.value=cats.indexOf(pc)===-1?"toate":pc;
+  rf.value=rooms.indexOf(pr)===-1?"toate":pr;
+}
+function renderList(){
+  var box=document.getElementById("itemList"); box.innerHTML="";
+  visible().forEach(function(it){
+    var st=statusOf(it);
+    var d=document.createElement("div"); d.className="item-card";
+    d.innerHTML='<div class="nm"></div><div class="mt"></div><div class="badges"><span class="badge">'+esc(it.cat)+'</span><span class="badge">'+esc(it.room||"—")+'</span><span class="badge val">'+fmt((it.value||0)*it.qty)+'</span><span class="badge '+st.cls+'">'+esc(st.label)+'</span></div><div class="acts"></div>';
+    d.querySelector(".nm").textContent=it.name+(it.qty>1?" × "+it.qty:"");
+    d.querySelector(".mt").textContent="Cumparat: "+(it.date||"—")+(it.serial?" · Serie: "+it.serial:"")+" · Valoare/unitate: "+fmt(it.value||0);
+    var acts=d.querySelector(".acts");
+    var edit=document.createElement("button"); edit.textContent="Editeaza";
+    edit.onclick=function(){ startEdit(it); };
+    var del=document.createElement("button"); del.textContent="Sterge"; del.className="danger";
+    del.onclick=function(){
+      if(!confirm("Stergi '"+it.name+"' din inventar?")) return;
+      S.items=S.items.filter(function(x){return x.id!==it.id;});
+      save(); render();
+    };
+    acts.appendChild(edit); acts.appendChild(del);
+    box.appendChild(d);
+  });
+  if(!visible().length) box.innerHTML="<p class='meta'>Niciun obiect pentru filtrele curente.</p>";
+}
+function renderAlerts(){
+  var box=document.getElementById("alertList"); box.innerHTML="";
+  var alerts=S.items.map(function(it){return {it:it,end:warrantyEnd(it),d:daysTo(warrantyEnd(it))};})
+    .filter(function(x){return x.end && x.d<=30;})
+    .sort(function(a,b){return a.d-b.d;});
+  alerts.forEach(function(x){
+    var d=document.createElement("div"); d.className="alert-row";
+    d.innerHTML="<span><b></b> <span class='meta'></span></span><span class='badge "+(x.d<0?"exp":"warn")+"'></span>";
+    d.querySelector("b").textContent=x.it.name;
+    d.querySelector(".meta").textContent=x.it.room||"";
+    d.querySelector(".badge").textContent = x.d<0 ? "expirata "+x.end : "in "+x.d+" zile";
+    box.appendChild(d);
+  });
+  if(!alerts.length) box.innerHTML="<p class='meta'>Nicio garantie in prag de expirare.</p>";
+}
+function renderRooms(){
+  var box=document.getElementById("roomValues"); box.innerHTML="";
+  var byRoom={};
+  S.items.forEach(function(it){ var r=it.room||"(fara camera)"; byRoom[r]=(byRoom[r]||0)+(it.value||0)*it.qty; });
+  var keys=Object.keys(byRoom).sort(function(a,b){return byRoom[b]-byRoom[a];});
+  keys.forEach(function(r){
+    var d=document.createElement("div"); d.className="alert-row";
+    d.innerHTML="<span></span><b></b>";
+    d.querySelector("span").textContent=r;
+    d.querySelector("b").textContent=fmt(byRoom[r]);
+    box.appendChild(d);
+  });
+  if(!keys.length) box.innerHTML="<p class='meta'>Inventarul e gol.</p>";
+}
+function render(){ fillFilters(); renderStats(); renderList(); renderAlerts(); renderRooms(); }
+function resetForm(){
+  editingId=null;
+  ["nameInput","roomInput","serialInput"].forEach(function(id){document.getElementById(id).value="";});
+  document.getElementById("qtyInput").value=1;
+  document.getElementById("dateInput").value=iso(new Date());
+  document.getElementById("warrantyInput").value=24;
+  document.getElementById("valueInput").value="";
+  document.getElementById("formTitle").textContent="Obiect nou";
+  document.getElementById("btnAddItem").textContent="Adauga obiect";
+  document.getElementById("btnCancelEdit").hidden=true;
+}
+function startEdit(it){
+  editingId=it.id;
+  document.getElementById("nameInput").value=it.name;
+  document.getElementById("catSel").value=it.cat;
+  document.getElementById("roomInput").value=it.room||"";
+  document.getElementById("qtyInput").value=it.qty||1;
+  document.getElementById("dateInput").value=it.date||"";
+  document.getElementById("warrantyInput").value=it.warranty||0;
+  document.getElementById("valueInput").value=it.value||0;
+  document.getElementById("serialInput").value=it.serial||"";
+  document.getElementById("formTitle").textContent="Editeaza: "+it.name;
+  document.getElementById("btnAddItem").textContent="Salveaza modificarile";
+  document.getElementById("btnCancelEdit").hidden=false;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.getElementById("btnAddItem").onclick=function(){
+  var name=document.getElementById("nameInput").value.trim();
+  if(!name){ alert("Denumirea obiectului este obligatorie."); return; }
+  var rec={
+    id: editingId||uid(),
+    name:name,
+    cat:document.getElementById("catSel").value,
+    room:document.getElementById("roomInput").value.trim(),
+    qty:Math.max(1, parseInt(document.getElementById("qtyInput").value,10)||1),
+    date:document.getElementById("dateInput").value||iso(new Date()),
+    warranty:parseInt(document.getElementById("warrantyInput").value,10)||0,
+    value:parseFloat(document.getElementById("valueInput").value)||0,
+    serial:document.getElementById("serialInput").value.trim()
+  };
+  if(editingId){ S.items=S.items.map(function(x){return x.id===editingId?rec:x;}); }
+  else S.items.push(rec);
+  save(); resetForm(); render();
+};
+document.getElementById("btnCancelEdit").onclick=resetForm;
+["searchInput","catFilter","roomFilter","sortSel"].forEach(function(id){
+  document.getElementById(id).addEventListener("input", renderList);
+  document.getElementById(id).addEventListener("change", renderList);
+});
+document.getElementById("btnExport").onclick=function(){
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"})); a.download="inventar-backup.json"; a.click();
+};
+document.getElementById("importFile").addEventListener("change", function(){
+  var f=this.files[0]; if(!f) return;
+  f.text().then(function(txt){
+    try { var d=JSON.parse(txt); if(d.items){ S=d; resetForm(); save(); render(); } else alert("Fisier invalid Inventar."); }
+    catch(e){ alert("Eroare import: "+e.message); }
+  });
+});
+document.getElementById("btnDemo").onclick=function(){ if(confirm("Inlocuiesti tot inventarul cu setul demo?")){ S=seed(); resetForm(); save(); render(); } };
+resetForm(); render(); save();
+</script>
+</body>
+</html>

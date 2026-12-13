@@ -1,0 +1,10 @@
+# CINEFORGE × Muse Ember (06-creativitate) — aplicație expert/genială
+
+Studio de film/animatic cu motorul Muse Ember inclus ca flux de producție: proiect (titlu, gen, ton, logline) și editor de scene CRUD cu reordonare (locație, moment al zilei, tip de cadru, mișcare de cameră, acțiune, dialog, durată). Playerul randează fiecare scenă procedural din seed stabil (artă de locație: oraș, pădure, plajă/far, interior, generic; cer după momentul zilei), cu efect Ken Burns după mișcarea aleasă, bare letterbox 2.39:1, subtitrări și timecode, transport prev/play/next + scrub. Shot list automată, statistici de producție, cadru curent exportat PNG, scenariu .txt — și **pachetul Muse Ember**: prompt-pack complet (logline + prompt video EN per scenă cu specificații de cadru/lumină/obiectiv + dialog) copiabil sau descărcabil, destinat motorului AI spre continuare, rafinare și generare video. Demo: scurtmetrajul „Ultimul far", 5 scene.
+
+**Upgrade calitate/lungime + text-to-video + sunet (13.12.2026, după verdictul MAIN seq3366):** rezoluție selectabilă 960×540 / 1280×720 / 1920×1080 (cadru PNG la rezoluția aleasă), scene până la 600s + multiplicator global de durată + duplicare scenă, câmpuri per scenă pentru obiectiv/diafragmă, negative prompt nativ, seed vizual, tranziții (tăiere/dizolvare/fade), efecte speciale randate în player (ploaie, ceață, fulgere cu tunet sincron, praf, scântei, alb-negru, sepia), note de regie, muzică per scenă cu sugestie de preset PULSEFORGE, verificare de producție (acțiune/locație lipsă, buget de dialog pe durată, titluri duplicate), rețete de gen în prompturi, lecții de producție persistate, export timeline JSON + EDL + `scenes-filmapp.json` compatibil cu `tools-video/film-app` (`film_app.py plan/slideshow`). **GUI text-to-video:** prompt live per scenă pentru motorul țintă ales, cadre de ancorare prim+ultim pentru continuitate, sunet procedural sincron cu scena (mare/vânt/ploaie/dronă/pad) și **export .webm cu imagine+sunet sincron** prin MediaRecorder.
+
+
+## Rulare
+
+Deschide `index.html` in browser (dublu-clic). Aplicatia este autonoma si functioneaza offline, fara server. Versiune catalog: v3.0.0.

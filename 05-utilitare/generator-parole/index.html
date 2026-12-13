@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Parole aleatorii criptografic (crypto.getRandomValues), lungime si entorse configurabile, cu putere estimata.">
+<title>Generator de Parole Sigure — aleatoriu, local</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #17130f; color: #fdf6ec; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #d6b48a; margin-top: 0; }
+  label.row { display: flex; align-items: center; gap: 10px; margin: 12px 0; font-weight: 600; }
+  input[type=range] { flex: 1; }
+  input[type=text] { width: 100%; padding: 14px; border-radius: 14px; border: 1px solid #54402a; background: #231b12; color: #fff; font-size: 20px; font-family: ui-monospace, Consolas, monospace; }
+  .checks { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0; }
+  .checks label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  button { padding: 12px 20px; border-radius: 999px; border: 1px solid #54402a; background: #322416; color: #fff; cursor: pointer; font-weight: 700; margin-top: 12px; }
+  button.primary { background: #f59e0b; border-color: #f59e0b; color: #241300; }
+  #strengthEl { margin-top: 12px; font-weight: 700; }
+  #msgEl { color: #fbbf24; min-height: 20px; }
+  .note { color: #d6b48a; font-size: 13px; } a.back { color: #d6b48a; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Generator de Parole Sigure</h1>
+  <p class="sub">Parola e generata local, in browser, cu generatorul criptografic al sistemului. Nu pleaca nicaieri.</p>
+  <label class="row">Lungime: <input type="range" id="lengthInput" min="6" max="48" value="16" aria-label="length Input"> <b id="lengthVal">16</b></label>
+  <div class="checks">
+    <label><input type="checkbox" id="chkUpper" checked aria-label="chk Upper"> Majuscule</label>
+    <label><input type="checkbox" id="chkDigits" checked aria-label="chk Digits"> Cifre</label>
+    <label><input type="checkbox" id="chkSymbols" checked aria-label="chk Symbols"> Simboluri</label>
+  </div>
+  <input type="text" id="passEl" readonly placeholder="Apasa Genereaza" aria-label="Apasa Genereaza">
+  <div><span id="strengthEl"></span></div>
+  <button id="btnGen" class="primary">Genereaza parola</button>
+  <button id="btnCopy">Copiaza</button>
+  <p id="msgEl"></p>
+  <p class="note">Litere mici sunt mereu incluse. Entropia afisata estimeaza cat de greu e de ghicit parola prin incercari brute-force (in biti).</p>
+</main>
+<script>
+var SETS = {
+  lower: "abcdefghijklmnopqrstuvwxyz",
+  upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  digits: "0123456789",
+  symbols: "!@#$%^&*()-_=+[]{}<>?"
+};
+function randIndex(n){
+  if (window.crypto && window.crypto.getRandomValues){
+    var arr = new Uint32Array(1);
+    var limit = Math.floor(4294967296 / n) * n;
+    var v;
+    do { window.crypto.getRandomValues(arr); v = arr[0]; } while (v >= limit);
+    return v % n;
+  }
+  return Math.floor(Math.random() * n);
+}
+function buildPool(){
+  var pool = SETS.lower;
+  if (document.getElementById("chkUpper").checked) pool += SETS.upper;
+  if (document.getElementById("chkDigits").checked) pool += SETS.digits;
+  if (document.getElementById("chkSymbols").checked) pool += SETS.symbols;
+  return pool;
+}
+function strength(poolSize, len){
+  var bits = Math.round(len * (Math.log(poolSize) / Math.log(2)));
+  var label = bits < 40 ? "slaba" : (bits < 60 ? "medie" : (bits < 90 ? "puternica" : "excelenta"));
+  return { bits: bits, label: label };
+}
+function generate(){
+  var len = parseInt(document.getElementById("lengthInput").value, 10);
+  var pool = buildPool(), out = "";
+  for (var i=0;i<len;i++) out += pool.charAt(randIndex(pool.length));
+  document.getElementById("passEl").value = out;
+  var s = strength(pool.length, len);
+  var el = document.getElementById("strengthEl");
+  el.textContent = "Putere: " + s.label + " (~" + s.bits + " biti entropie)";
+  el.style.color = s.bits < 40 ? "#fb7185" : (s.bits < 60 ? "#fbbf24" : "#4ade80");
+  document.getElementById("msgEl").textContent = "";
+}
+document.getElementById("lengthInput").addEventListener("input", function(){
+  document.getElementById("lengthVal").textContent = this.value;
+});
+document.getElementById("btnGen").onclick = generate;
+document.getElementById("btnCopy").onclick = function(){
+  var inp = document.getElementById("passEl");
+  if(!inp.value){ document.getElementById("msgEl").textContent = "Mai intai genereaza o parola."; return; }
+  function done(){ document.getElementById("msgEl").textContent = "Parola copiata in clipboard."; }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function(){ inp.select(); document.execCommand("copy"); done(); });
+  else { inp.select(); document.execCommand("copy"); done(); }
+};
+generate();
+</script>
+</body>
+</html>

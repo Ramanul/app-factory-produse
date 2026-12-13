@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Obiceiuri zilnice cu bifare pe ziua curenta si streak pe zile consecutive.">
+<title>Habit Tracker — obiceiuri zilnice si streak</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #12172e; color: #eef0ff; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #9aa2d0; margin-top: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  input[type=text] { flex: 1; min-width: 200px; padding: 10px 14px; border-radius: 999px; border: 1px solid #3a4380; background: #141a36; color: #fff; }
+  button { padding: 10px 16px; border-radius: 999px; border: 1px solid #3a4380; background: #232a55; color: #fff; cursor: pointer; font-weight: 600; }
+  button.primary { background: #6c5cff; border-color: #6c5cff; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #1a2040; border: 1px solid #2c3464; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; flex-wrap: wrap; }
+  .streak { color: #ffd166; font-weight: 800; }
+  .doneToday { background: #22c55e !important; border-color: #22c55e !important; color: #06210f !important; }
+  .note { color: #ffb703; font-size: 13px; } a.back { color: #9aa2d0; }
+  .meta { color: #8a91c2; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Habit Tracker</h1>
+  <p class="sub">Obiceiuri zilnice cu streak (zile consecutive). Bifeaza azi, urmareste seria.</p>
+  <p>Ziua curenta: <b id="todayEl">—</b> · Obiceiuri active: <b id="statTotal">0</b></p>
+  <div class="row">
+    <input type="text" id="habitInput" placeholder="Ex: Citit 20 de minute, Inot, Fara zahar" aria-label="Ex: Citit 20 de minute, Inot, Fara zahar">
+    <button id="btnAddHabit" class="primary">Adauga obicei</button>
+  </div>
+  <ul id="habitList"></ul>
+  <p class="note" id="storageNote" hidden>Salvarea locala e blocata in acest context (file://) — datele raman doar in sesiunea curenta.</p>
+</main>
+<script>
+var store = { mem:{}, ok:true,
+  get:function(k){ try { return localStorage.getItem(k); } catch(e){ this.ok=false; return (k in this.mem)?this.mem[k]:null; } },
+  set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){ this.ok=false; this.mem[k]=v; } }
+};
+function key(d){ return d.toISOString().slice(0,10); }
+function load(){ try { var v=store.get("habits_v1"); return v?JSON.parse(v):seed(); } catch(e){ return seed(); } }
+function seed(){ return [
+  {name:"Citit 20 de minute", days:{}},
+  {name:"Miscare 30 de minute", days:{}}
+]; }
+var habits = load();
+function save(){ store.set("habits_v1", JSON.stringify(habits)); if(!store.ok) document.getElementById("storageNote").hidden=false; }
+function streakOf(h){
+  var s=0, d=new Date();
+  if(!h.days[key(d)]) d.setDate(d.getDate()-1);
+  while(h.days[key(d)]){ s++; d.setDate(d.getDate()-1); }
+  return s;
+}
+function totalDone(h){ return Object.keys(h.days).filter(function(k){return h.days[k];}).length; }
+function render(){
+  document.getElementById("todayEl").textContent = new Date().toLocaleDateString("ro-RO", {weekday:"long", day:"numeric", month:"long"});
+  document.getElementById("statTotal").textContent = habits.length;
+  var ul = document.getElementById("habitList"); ul.innerHTML = "";
+  habits.forEach(function(h, i){
+    var li=document.createElement("li");
+    var left=document.createElement("span");
+    left.innerHTML = "<b></b> <span class='meta'></span>";
+    left.querySelector("b").textContent = h.name;
+    left.querySelector(".meta").textContent = "· " + totalDone(h) + " zile bifate";
+    var streak=document.createElement("span"); streak.className="streak";
+    var st=streakOf(h); streak.textContent = st>0 ? ("🔥 " + st + (st===1?" zi":" zile") + " la rand") : "fara serie";
+    var btn=document.createElement("button");
+    var doneToday = !!h.days[key(new Date())];
+    btn.textContent = doneToday ? "Bifat azi ✓" : "Bifeaza azi";
+    if(doneToday) btn.className="doneToday";
+    btn.onclick=function(){ var k=key(new Date()); if(h.days[k]) delete h.days[k]; else h.days[k]=true; save(); render(); };
+    var del=document.createElement("button"); del.textContent="Sterge";
+    del.onclick=function(){ habits.splice(i,1); save(); render(); };
+    li.appendChild(left); li.appendChild(streak); li.appendChild(btn); li.appendChild(del);
+    ul.appendChild(li);
+  });
+  if(!habits.length) ul.innerHTML = "<li>Niciun obicei. Adauga primul tau obicei mai sus.</li>";
+}
+function addHabit(){
+  var inp=document.getElementById("habitInput"); var v=inp.value.trim(); if(!v) return;
+  habits.push({name:v, days:{}}); inp.value=""; save(); render();
+}
+document.getElementById("btnAddHabit").onclick = addHabit;
+document.getElementById("habitInput").addEventListener("keydown", function(e){ if(e.key==="Enter") addHabit(); });
+render(); save();
+</script>
+</body>
+</html>

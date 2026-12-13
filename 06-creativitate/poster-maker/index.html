@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Generator de postere pe canvas cu sabloane de culoare si export PNG instant.">
+<title>Poster Maker — generator de postere PNG</title>
+<style>
+  body { font-family: system-ui, Segoe UI, Arial, sans-serif; margin: 0; background: #141019; color: #fdf4ff; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 4px 0 2px; } .sub { color: #e9a8f5; margin-top: 0; }
+  .grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  input[type=text], select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #4a2b55; background: #211426; color: #fff; }
+  input[type=color] { width: 60px; height: 38px; border: 1px solid #4a2b55; background: #211426; border-radius: 10px; }
+  button { padding: 12px 20px; border-radius: 999px; border: none; background: #d946ef; color: #fff; font-weight: 800; cursor: pointer; margin-top: 14px; }
+  button.secondary { background: #3b1d47; }
+  canvas { width: 100%; border-radius: 16px; border: 1px solid #4a2b55; }
+  a.back { color: #e9a8f5; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../index.html">← inapoi la catalog</a>
+  <h1>Poster Maker</h1>
+  <p class="sub">Scrie titlul, alege o tema de culoare, descarca posterul ca PNG.</p>
+  <div class="grid">
+    <div>
+      <canvas id="posterCanvas" width="800" height="1000"></canvas>
+    </div>
+    <div>
+      <label for="titleInput">Titlu</label>
+      <input type="text" id="titleInput" value="Evenimentul tau aici">
+      <label for="subInput">Subtitlu / detalii</label>
+      <input type="text" id="subInput" value="Data · Locatia · Ora">
+      <label for="bgSelect">Tema</label>
+      <select id="bgSelect">
+        <option value="violet">Violet cald</option>
+        <option value="ocean">Ocean</option>
+        <option value="apus">Apus</option>
+        <option value="padure">Padure</option>
+      </select>
+      <label for="accentInput">Culoare accent text</label>
+      <input type="color" id="accentInput" value="#ffffff">
+      <div>
+        <button id="btnDraw">Redeseneaza</button>
+        <button id="btnDownload" class="secondary">Descarca PNG</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+var THEMES = {
+  violet: ["#4c1d95", "#a21caf", "#f0abfc"],
+  ocean: ["#0c4a6e", "#0369a1", "#7dd3fc"],
+  apus: ["#7c2d12", "#c2410c", "#fdba74"],
+  padure: ["#14532d", "#166534", "#86efac"]
+};
+function wrap(ctx, text, x, y, maxW, lineH, maxLines){
+  var words = String(text || "").split(/\s+/).filter(Boolean);
+  var line = "", lines = [];
+  words.forEach(function(w){
+    var test = line ? line + " " + w : w;
+    if (ctx.measureText(test).width > maxW && line){ lines.push(line); line = w; }
+    else line = test;
+  });
+  if (line) lines.push(line);
+  lines = lines.slice(0, maxLines);
+  lines.forEach(function(l, i){ ctx.fillText(l, x, y + i*lineH); });
+  return lines.length;
+}
+function draw(){
+  var c = document.getElementById("posterCanvas"), ctx = c.getContext("2d");
+  var th = THEMES[document.getElementById("bgSelect").value] || THEMES.violet;
+  var g = ctx.createLinearGradient(0, 0, 800, 1000);
+  g.addColorStop(0, th[0]); g.addColorStop(0.55, th[1]); g.addColorStop(1, th[2]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 800, 1000);
+  ctx.fillStyle = "rgba(255,255,255,0.08)";
+  ctx.beginPath(); ctx.arc(680, 160, 190, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(110, 860, 140, 0, Math.PI*2); ctx.fill();
+  var accent = document.getElementById("accentInput").value || "#ffffff";
+  ctx.textAlign = "center";
+  ctx.fillStyle = accent;
+  ctx.font = "800 84px system-ui, Arial, sans-serif";
+  var n = wrap(ctx, document.getElementById("titleInput").value, 400, 420, 680, 96, 4);
+  ctx.font = "400 36px system-ui, Arial, sans-serif";
+  ctx.globalAlpha = 0.92;
+  wrap(ctx, document.getElementById("subInput").value, 400, 430 + n*96, 640, 48, 3);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = accent;
+  ctx.fillRect(350, 250, 100, 6);
+}
+["titleInput","subInput","bgSelect","accentInput"].forEach(function(id){
+  document.getElementById(id).addEventListener("input", draw);
+});
+document.getElementById("btnDraw").onclick = draw;
+document.getElementById("btnDownload").onclick = function(){
+  var a = document.createElement("a");
+  a.href = document.getElementById("posterCanvas").toDataURL("image/png");
+  a.download = "poster.png"; a.click();
+};
+draw();
+</script>
+</body>
+</html>
