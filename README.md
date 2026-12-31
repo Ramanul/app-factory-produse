@@ -1,5 +1,7 @@
 # App Factory — Products
 
+![License](https://img.shields.io/github/license/Ramanul/app-factory-produse)
+
 Public catalog of Publimag products and apps.
 Standalone, offline applications — one HTML file each. Open `index.html` to browse them.
 See the category folders for the full catalog and contents.
