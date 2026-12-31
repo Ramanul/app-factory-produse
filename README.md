@@ -1,3 +1,12 @@
+# App Factory — Products
+
+Public catalog of Publimag products and apps.
+Standalone, offline applications — one HTML file each. Open `index.html` to browse them.
+See the category folders for the full catalog and contents.
+Live: https://ramanul.github.io/app-factory-produse/
+
+---
+
 # App Factory — Produse
 
 Aplicatii autonome, offline (un singur fisier HTML fiecare). Deschide `index.html`.
